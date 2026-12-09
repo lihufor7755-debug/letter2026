@@ -1,0 +1,55 @@
+/* 卡片樣式：給編輯器的預覽用（朋友看到的網站用 src/proto/proto.css）
+   色票和字體變數沿用原本的三組配色。 */
+:root {
+  --paper: #fffaf2;
+  --ink: #3b2f2a;
+  --accent: #b5483b;
+  --bg: #efe4d6;
+  --on-bg: #3b2f2a;
+  /* 信封配色（預設＝A 經典紅白） */
+  --env: #f3e6d3; --env-2: #ead8c0; --env-3: #d9c3a5; --flap: #efdfc8; --inner: #d9c3a5;
+  --ribbon: #c0392b; --ribbon-dark: #8e2a20;
+  /* 字體：UI 用粉圓；信件內文預設霞鶩文楷（網址加 ?font=iansui 可看芫荽版） */
+  --font-ui: 'Huninn', system-ui, -apple-system, 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  --font-body: 'LXGW WenKai TC', 'Iansui', 'PingFang TC', 'Microsoft JhengHei', serif;
+  font-family: var(--font-ui);
+  color: var(--ink);
+  background: var(--bg);
+}
+/* C 冬夜：深藍信封＋銀白絲帶＋雪花 */
+:root[data-palette='night'] {
+  --bg: #13233d; --on-bg: #e8eef5; --accent: #4f74a8;
+  --env: #2a4b78; --env-2: #22406a; --env-3: #1a3356; --flap: #2f5384; --inner: #142a47;
+  --ribbon: #e9eef4; --ribbon-dark: #a9b6c6;
+}
+/* D 粉嫩：淡粉信封＋酒紅絲帶 */
+:root[data-palette='pink'] {
+  --bg: #fbe9ec; --on-bg: #5a2234; --accent: #7b1e3a;
+  --env: #f6d2d9; --env-2: #efc1ca; --env-3: #e3a9b4; --flap: #f8dbe1; --inner: #e3a9b4;
+  --ribbon: #7b1e3a; --ribbon-dark: #561428;
+}
+:root[data-font='iansui'] { --font-body: 'Iansui', 'LXGW WenKai TC', 'PingFang TC', 'Microsoft JhengHei', serif; }
+* { box-sizing: border-box; }
+
+.card-paper {
+  container-type: inline-size; width: 100%; max-width: 480px;
+  background: var(--paper); border-radius: 6px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.1); color: var(--ink);
+  font-family: var(--font-body);
+}
+.card-inner { --u: calc(100cqi / 400); position: relative; padding: calc(48 * var(--u)) calc(52 * var(--u)) calc(60 * var(--u)); }
+.card-to { font-size: calc(30 * var(--u)); margin: 0 0 calc(18 * var(--u)); line-height: 1.3; }
+.card-photo {
+  margin: 0 0 calc(20 * var(--u)); padding: calc(8 * var(--u)) calc(8 * var(--u)) calc(22 * var(--u));
+  background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / 0.15); transform: rotate(-1.5deg);
+}
+.card-photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.card-body { white-space: pre-wrap; line-height: 1.9; font-size: calc(16.5 * var(--u)); overflow-wrap: anywhere; }
+.card-sign { margin-top: calc(32 * var(--u)); text-align: right; font-size: calc(17 * var(--u)); }
+.card-date { font-size: calc(13 * var(--u)); opacity: 0.7; margin-top: calc(4 * var(--u)); }
+.card-deco { position: absolute; object-fit: contain; pointer-events: none; user-select: none; }
+
+/* ── Canva 卡片圖 ───────────────────────── */
+.card-pages { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 16px; }
+.card-page { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.12); }
+
+/* ── 通關密語彩蛋 ─────────────────────── */
