@@ -69,6 +69,7 @@ export default function Editor() {
   const [selected, setSelected] = useState(null)
   const [preview, setPreview] = useState(false)
   const [build, setBuild] = useState(null) // null | { busy } | { ok, output, check }
+  const [sync, setSync] = useState(null) // null | { hasKey, input, msg }
   const [cropping, setCropping] = useState(null) // { kind: 'photo'|'sticker', src }
   const [cat, setCat] = useState('festive')
   const [query, setQuery] = useState('')
@@ -110,6 +111,16 @@ export default function Editor() {
     setSaveMsg('❌ 儲存失敗：' + ((await res.json()).error || res.status))
     return false
   }, [friends])
+
+  async function openSync() {
+    const d = await (await fetch('/api/admin')).json()
+    setSync({ hasKey: d.hasKey, input: '', msg: '' })
+  }
+  async function saveKey() {
+    const res = await fetch('/api/admin', { method: 'PUT', body: JSON.stringify({ adminKey: sync.input }) })
+    if (res.ok) setSync({ hasKey: true, input: '', msg: '✅ 已存好。下次按「存檔並加密」就會自動寫進試算表。' })
+    else setSync({ ...sync, msg: '❌ ' + ((await res.json()).error || res.status) })
+  }
 
   // 存檔 → 加密 → 重新讀回檔案（加密會幫沒有密碼的朋友產生密碼，要顯示出來）
   async function saveAndBuild() {
@@ -262,10 +273,32 @@ export default function Editor() {
         <button type="button" className="btn primary" onClick={save} disabled={!dirty}>
           儲存（Ctrl+S）
         </button>
+        <button type="button" className="btn" onClick={openSync}>試算表同步設定</button>
         <button type="button" className="btn primary" onClick={saveAndBuild} disabled={!!build?.busy}>
           {build?.busy ? '加密中…' : '存檔並加密'}
         </button>
       </header>
+
+      {sync && (
+        <div className="ed-modal" onClick={() => setSync(null)}>
+          <div className="ed-modal-box" onClick={(e) => e.stopPropagation()}>
+            <h2>試算表同步設定</h2>
+            <p>狀態：{sync.hasKey ? '✅ 已設定管理金鑰' : '⚠ 還沒設定'}</p>
+            <ol className="muted">
+              <li>打開你的 Google 試算表，「擴充功能 → Apps Script」，貼上最新的 <b>apps-script/Code.gs</b>。</li>
+              <li>上方選 <b>setup</b>，按「執行」；再選 <b>makeAdminKey</b> 按「執行」，在下方「執行記錄」複製那一長串金鑰。</li>
+              <li>「部署 → 管理部署作業 → 編輯 → 新版本 → 部署」。</li>
+              <li>把金鑰貼在下面，按「存起來」。</li>
+            </ol>
+            <input value={sync.input} onChange={(e) => setSync({ ...sync, input: e.target.value })} placeholder="貼上管理金鑰" autoComplete="off" spellCheck="false" />
+            {sync.msg && <p>{sync.msg}</p>}
+            <div className="ed-row">
+              <button type="button" className="btn primary" disabled={!sync.input.trim()} onClick={saveKey}>存起來</button>
+              <button type="button" className="btn" onClick={() => setSync(null)}>關閉</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {build && !build.busy && (
         <div className="ed-modal" onClick={() => setBuild(null)}>

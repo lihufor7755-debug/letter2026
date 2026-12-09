@@ -7,12 +7,14 @@ import { spawn } from 'node:child_process'
 
 const FRIENDS = resolve(import.meta.dirname, 'friends.local.json')
 const BACKUP = resolve(import.meta.dirname, 'friends.backup.local.json')
+const ADMIN = resolve(import.meta.dirname, 'admin.local.json')
 const STICKERS = resolve(import.meta.dirname, 'public/stickers')
 
 // 編輯器專用的本機 API（只在 npm run editor 時存在，不會出現在公開網站）
 //   GET  /api/friends         讀 friends.local.json
 //   PUT  /api/friends         存 friends.local.json（存之前先備份成 friends.backup.local.json）
 //   GET  /api/stickers        列出 public/stickers/ 裡的圖片（新增檔案會自動出現）
+//   GET/PUT /api/admin        試算表同步的管理金鑰（存在 admin.local.json；只會回報有沒有設定，不會把金鑰傳回網頁）
 //   POST /api/build           執行加密（等於 npm run build:letters），回傳輸出文字和安全檢查結果
 function editorApi() {
   return {
@@ -38,6 +40,17 @@ function editorApi() {
             if (existsSync(FRIENDS)) await copyFile(FRIENDS, BACKUP)
             await writeFile(FRIENDS + '.tmp', JSON.stringify(friends, null, 2) + '\n')
             await rename(FRIENDS + '.tmp', FRIENDS)
+            return send(200, { ok: true })
+          }
+          if (req.url === '/api/admin' && req.method === 'GET') {
+            return send(200, { hasKey: existsSync(ADMIN) })
+          }
+          if (req.url === '/api/admin' && req.method === 'PUT') {
+            let body = ''
+            for await (const chunk of req) body += chunk
+            const key = String(JSON.parse(body).adminKey || '').trim()
+            if (!/^[0-9a-f]{32,128}$/i.test(key)) return send(400, { error: '金鑰格式不對（應該是一長串英文字母和數字）' })
+            await writeFile(ADMIN, JSON.stringify({ adminKey: key }, null, 2) + '\n')
             return send(200, { ok: true })
           }
           if (req.url === '/api/build' && req.method === 'POST') {

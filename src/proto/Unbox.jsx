@@ -9,6 +9,7 @@ import { roughen } from './roughen.js'
 import Zoom from './Zoom.jsx'
 import Gift from './Gift.jsx'
 import Room from './Room.jsx'
+import { track } from '../lib/track.js'
 
 // 信封座標（viewBox 0 0 300 420）
 const ENV = { x: 20, y: 230, w: 260, h: 170 }
@@ -413,8 +414,8 @@ export default function Unbox({ letter, letterId, onReplay }) {
         </>
       )}
       {step === 'folded' && size && prep && <FoldLetter letter={letter} size={size} prep={prep} onOpened={() => setStep('open')} />}
-      {step === 'open' && sizes && prep && <Pager letter={letter} sizes={sizes} prep={prep} onFinish={() => setStep('gift')} />}
-      {step === 'gift' && <Gift gift={letter?.gift} onReplay={onReplay} onNext={() => setStep('end')} />}
+      {step === 'open' && sizes && prep && <Pager letter={letter} sizes={sizes} prep={prep} onFinish={() => { track(letterId, 'finished'); setStep('gift') }} />}
+      {step === 'gift' && <Gift gift={letter?.gift} onReplay={onReplay} onOpened={() => track(letterId, 'gift')} onNext={() => setStep('end')} />}
       {step === 'end' && <Room letterId={letterId} onReplay={onReplay} />}
       <div className="pb-paper" />
     </div>

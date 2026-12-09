@@ -11,6 +11,7 @@ import { C, Defs, Flake, SnowLayer, rng } from './paint.jsx'
 import Unbox from './Unbox.jsx'
 import { roughen } from './roughen.js'
 import LockTag from './LockTag.jsx'
+import { track } from '../lib/track.js'
 import { PASSWORD_PATTERN, decryptJson, deriveFromPassword } from '../lib/letterCrypto.js'
 
 // 世界座標：400 × 800（直式）。舞台固定 1:2，蓋滿螢幕。
@@ -399,6 +400,7 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
     if (result !== 'ok') return result
     setLetter(letter)
     setLetterId(id)
+    track(id, 'opened')
     setPhase('opening')
     tlRef.current?.play()
     return 'ok'

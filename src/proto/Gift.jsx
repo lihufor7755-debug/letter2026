@@ -7,7 +7,7 @@ import { roughen } from './roughen.js'
 
 const LINES = ['還有一個小驚喜', '嘿！抓不到我～', '欸？緞帶打結了…', '好啦好啦，不賣關子了']
 
-export default function Gift({ gift, onReplay, onNext }) {
+export default function Gift({ gift, onReplay, onNext, onOpened }) {
   const [taps, setTaps] = useState(0)
   const [opened, setOpened] = useState(false)
   const svg = useRef()
@@ -60,6 +60,7 @@ export default function Gift({ gift, onReplay, onNext }) {
     } else {
       // 第 3 下：結鬆開、緞帶兩端攤開滑下去、緞帶從盒子上脫落，蓋子才彈開，小物件跳出來
       setOpened(true)
+      onOpened?.()
       gsap.timeline({ onComplete: done })
         .to(knot.current, { scale: 1.25, rotation: -14, duration: 0.18, ease: 'power1.out' })
         .to(knot.current, { scale: 0.2, opacity: 0, duration: 0.25, ease: 'power2.in' })

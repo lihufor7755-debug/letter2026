@@ -8,6 +8,10 @@
  *   紀錄：每次開信／回報寫一列（時間、信件 ID、事件）
  *   回禮：朋友放進「回禮區」的塗鴉／卡片（公開）。想隱藏哪一筆，把「顯示」欄改成 FALSE 就好
  *   悄悄話：朋友寫給你的話（只有你看得到）
+ *   密碼：每位朋友的密碼、通關密語（由編輯器按「存檔並加密」時自動寫入，需要管理金鑰）
+ *
+ * 第一次（或更新程式後）請依序執行：setup → makeAdminKey，然後重新部署。makeAdminKey 會在「執行記錄」印出管理金鑰，
+ * 複製到編輯器的「試算表同步設定」。
  *
  * 回禮的圖片會存進你的 Google 雲端硬碟「年末信回禮」資料夾（設成知道連結的人可檢視），所以第一次要授權雲端硬碟。
  */
@@ -17,7 +21,8 @@ var LOG = '紀錄';
 var WALL = '回禮';
 var WHISPER = '悄悄話';
 var FOLDER = '年末信回禮';
-var EVENTS = ['opened', 'received', 'wall', 'whisper'];
+var PASS = '密碼';
+var EVENTS = ['opened', 'received', 'finished', 'gift', 'wall', 'whisper'];
 
 /** 第一次使用時手動執行一次：建立兩個分頁、標題列和自動計算的公式 */
 function setup() {
@@ -29,22 +34,33 @@ function setup() {
   log.getRange('A:A').setNumberFormat('yyyy-mm-dd hh:mm:ss');
 
   var list = ss.getSheetByName(LIST) || ss.insertSheet(LIST, 0);
-  list.getRange('A1:E1').setValues([['信件 ID', '名字', '已開信', '已回報', '狀態']]).setFontWeight('bold');
+  list.getRange('C1:L').clearContent(); // 重新建立公式欄（A、B 欄的信件 ID 和名字保留）
+  list.getRange('A1:H1').setValues([['信件 ID', '名字', '已開信', '看完卡片', '拆了禮物', '回禮數', '悄悄話數', '狀態']]).setFontWeight('bold');
   list.setFrozenRows(1);
-  list.getRange('C2').setFormula(
-    '=ARRAYFORMULA(IF(A2:A="","",IF(COUNTIFS(\'' + LOG + '\'!B:B,A2:A,\'' + LOG + '\'!C:C,"opened")>0,"✅","")))');
-  list.getRange('D2').setFormula(
-    '=ARRAYFORMULA(IF(A2:A="","",IF(COUNTIFS(\'' + LOG + '\'!B:B,A2:A,\'' + LOG + '\'!C:C,"received")>0,"✅","")))');
-  list.getRange('E2').setFormula(
-    '=ARRAYFORMULA(IF(A2:A="","",IF(D2:D="✅","已回報",IF(C2:C="✅","已開信","未領取"))))');
-  list.getRange('G1:H1').setValues([['總覽', '']]).setFontWeight('bold');
-  list.getRange('G2:H5').setValues([
+  var count = function (sheet, evt) {
+    return '=ARRAYFORMULA(IF(A2:A="","",IF(COUNTIFS(\'' + LOG + '\'!B:B,A2:A,\'' + LOG + '\'!C:C,"' + evt + '")>0,"✅","")))';
+  };
+  list.getRange('C2').setFormula(count(LOG, 'opened'));
+  list.getRange('D2').setFormula(count(LOG, 'finished'));
+  list.getRange('E2').setFormula(count(LOG, 'gift'));
+  list.getRange('F2').setFormula('=ARRAYFORMULA(IF(A2:A="","",COUNTIFS(\'' + WALL + '\'!B:B,A2:A)))');
+  list.getRange('G2').setFormula('=ARRAYFORMULA(IF(A2:A="","",COUNTIFS(\'' + WHISPER + '\'!B:B,A2:A)))');
+  list.getRange('H2').setFormula(
+    '=ARRAYFORMULA(IF(A2:A="","",IF(E2:E="✅","拆了禮物",IF(D2:D="✅","看完卡片",IF(C2:C="✅","已開信","未領取")))))');
+  list.getRange('J1:K1').setValues([['總覽', '']]).setFontWeight('bold');
+  list.getRange('J2:K6').setValues([
     ['總共幾封', '=COUNTA(A2:A)'],
     ['已開信', '=COUNTIF(C2:C,"✅")'],
-    ['已回報', '=COUNTIF(D2:D,"✅")'],
-    ['未領取', '=COUNTIF(E2:E,"未領取")'],
+    ['看完卡片', '=COUNTIF(D2:D,"✅")'],
+    ['拆了禮物', '=COUNTIF(E2:E,"✅")'],
+    ['未領取', '=COUNTIF(H2:H,"未領取")'],
   ]);
   list.setColumnWidth(1, 140);
+
+  var pass = ss.getSheetByName(PASS) || ss.insertSheet(PASS);
+  pass.getRange('A1:F1').setValues([['名字', '密碼', '通關密語', '小禮物', '卡片頁數', '信件 ID（前 12 碼）']]).setFontWeight('bold');
+  pass.setFrozenRows(1);
+  pass.getRange('B:B').setFontFamily('Courier New'); // 密碼用等寬字體，容易分清楚 0/O、l/1
 
   var wall = ss.getSheetByName(WALL) || ss.insertSheet(WALL);
   wall.getRange('A1:F1').setValues([['時間', '信件 ID', '暱稱', '想說的話', '圖片（JSON）', '顯示']]).setFontWeight('bold');
@@ -62,6 +78,7 @@ function setup() {
 function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
+    if (data.event === 'sync') return syncAll(data); // 編輯器按「存檔並加密」時送來的名單和密碼（要管理金鑰）
     var id = String(data.id || '');
     var event = String(data.event || '');
 
@@ -82,6 +99,36 @@ function doPost(e) {
   } catch (err) {
     return reply('error');
   }
+}
+
+/** 產生管理金鑰（只要執行一次；再執行會換新的，舊的就失效）。金鑰會印在「執行記錄」裡，複製到編輯器 */
+function makeAdminKey() {
+  var key = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  PropertiesService.getScriptProperties().setProperty('ADMIN_KEY', key);
+  Logger.log('管理金鑰（整串複製，貼到編輯器的「試算表同步設定」）：\n' + key);
+}
+
+/** 把名單（信件 ID＋名字）和密碼寫進試算表。需要管理金鑰；金鑰不對一律拒絕 */
+function syncAll(data) {
+  var key = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
+  if (!key || String(data.key || '') !== key) return reply('forbidden');
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var friends = (data.friends || []).slice(0, 500);
+  var ids = [];
+  var rows = [];
+  friends.forEach(function (f) {
+    var id = String(f.id || '');
+    if (!/^[0-9a-f]{64}$/.test(id)) return;
+    ids.push([id, clip(f.name, 40)]);
+    rows.push([clip(f.name, 40), clip(f.password, 8), clip(f.passphrase, 60), f.gift ? '有' : '', f.pages || '', id.slice(0, 12)]);
+  });
+  var list = ss.getSheetByName(LIST);
+  list.getRange(2, 1, Math.max(1, list.getMaxRows() - 1), 2).clearContent();
+  if (ids.length) list.getRange(2, 1, ids.length, 2).setValues(ids);
+  var pass = ss.getSheetByName(PASS);
+  pass.getRange(2, 1, Math.max(1, pass.getMaxRows() - 1), 6).clearContent();
+  if (rows.length) pass.getRange(2, 1, rows.length, 6).setValues(rows);
+  return reply('ok:' + ids.length);
 }
 
 /** 回禮區：存圖片到雲端硬碟，寫一列到「回禮」分頁 */

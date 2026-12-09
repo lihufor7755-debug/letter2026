@@ -124,4 +124,28 @@ const sheetRows = jobs.map(({ f, id }) => [f.name, f.password, f.passphrase || '
 const clean = (v) => String(v).replace(/[\t\r\n]+/g, ' ')
 writeFileSync(resolve(root, '密碼對照表.local.tsv'), [header, ...sheetRows].map((r) => r.map(clean).join('\t')).join('\n') + '\n')
 console.log('🔑 已產生 密碼對照表.local.tsv（貼進你自己的試算表；不要分享、不要貼進記錄用的那份）')
+// 6. 同步到 Google 試算表：名單（信件 ID＋名字）和密碼。要先在編輯器的「試算表同步設定」貼上管理金鑰（存在 admin.local.json，不上網）
+//    沒設定、或網路連不上都不會讓加密失敗，只會提醒你。
+try {
+  const adminPath = resolve(root, 'admin.local.json')
+  const url = process.env.LETTER_SYNC_URL || JSON.parse(readFileSync(resolve(root, 'src/tracking-config.json'), 'utf8')).endpoint
+  if (!existsSync(adminPath) || !url) {
+    console.log('\nℹ 還沒設定試算表同步（編輯器右上角「試算表同步設定」），這次沒有寫進試算表。')
+  } else {
+    const adminKey = JSON.parse(readFileSync(adminPath, 'utf8')).adminKey
+    const payload = {
+      event: 'sync',
+      key: adminKey,
+      friends: jobs.map(({ f, id }) => ({ id, name: f.name, password: f.password, passphrase: f.passphrase || '', gift: !!f.gift?.dataUrl, pages: f.pages?.length || (f.letter ? '文字信' : 0) })),
+    }
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), redirect: 'follow', signal: AbortSignal.timeout(30000) })
+    const text = (await res.text()).trim()
+    if (text.startsWith('ok')) console.log(`\n☁ 已同步到 Google 試算表：名單和密碼共 ${text.split(':')[1] || jobs.length} 位`)
+    else if (text === 'forbidden') console.log('\n⚠ 試算表拒絕了：管理金鑰不對。請重新執行 makeAdminKey，把新的金鑰貼到「試算表同步設定」。')
+    else console.log(`\n⚠ 試算表沒有照預期回應（${res.status}）：${text.slice(0, 120)}\n  可能是 Apps Script 還沒更新、或還沒重新部署。`)
+  }
+} catch (e) {
+  console.log(`\n⚠ 沒辦法連到試算表（${e.message}）。加密已經完成，只是這次名單和密碼沒有寫進試算表。`)
+}
+
 console.log(`\n✅ 完成！加密檔在 public/letters/（共 ${friends.length} 個）。`)
