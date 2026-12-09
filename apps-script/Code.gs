@@ -7,6 +7,7 @@
  *   名單：A 欄信件 ID、B 欄名字（你從 信件名單.local.tsv 貼進來），C～E 欄自動計算
  *   紀錄：每次開信／回報寫一列（時間、信件 ID、事件）
  *   回禮：朋友放進「回禮區」的塗鴉／卡片（公開）。想隱藏哪一筆，把「顯示」欄改成 FALSE 就好
+ *          「版面」欄記的是這份回禮長什麼樣子、擺在房間哪裡，由網頁自動維護，不要手動改
  *   悄悄話：朋友寫給你的話（只有你看得到）
  *   密碼：每位朋友的密碼、通關密語（由編輯器按「存檔並加密」時自動寫入，需要管理金鑰）
  *
@@ -24,7 +25,7 @@ var WALL = '回禮';
 var WHISPER = '悄悄話';
 var FOLDER = '年末信回禮';
 var PASS = '密碼';
-var EVENTS = ['opened', 'received', 'finished', 'gift', 'wall', 'whisper'];
+var EVENTS = ['opened', 'received', 'finished', 'gift', 'wall', 'whisper', 'move'];
 
 /** 第一次使用時手動執行一次：建立兩個分頁、標題列和自動計算的公式 */
 function setup() {
@@ -65,7 +66,7 @@ function setup() {
   pass.getRange('B:B').setFontFamily('Courier New'); // 密碼用等寬字體，容易分清楚 0/O、l/1
 
   var wall = ss.getSheetByName(WALL) || ss.insertSheet(WALL);
-  wall.getRange('A1:F1').setValues([['時間', '信件 ID', '暱稱', '想說的話', '圖片（JSON）', '顯示']]).setFontWeight('bold');
+  wall.getRange('A1:G1').setValues([['時間', '信件 ID', '暱稱', '想說的話', '圖片（JSON）', '顯示', '版面（JSON，別手動改）']]).setFontWeight('bold');
   wall.setFrozenRows(1);
   var whisper = ss.getSheetByName(WHISPER) || ss.insertSheet(WHISPER);
   whisper.getRange('A1:D1').setValues([['時間', '信件 ID', '名字', '悄悄話']]).setFontWeight('bold');
@@ -80,7 +81,8 @@ function setup() {
 function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
-    if (data.event === 'sync') return syncAll(data); // 編輯器按「存檔並加密」時送來的名單和密碼（要管理金鑰）
+    if (data.event === 'sync') return syncAll(data);
+    if (data.event === 'move') return moveGifts(SpreadsheetApp.getActiveSpreadsheet(), data); // 編輯器按「存檔並加密」時送來的名單和密碼（要管理金鑰）
     var id = String(data.id || '');
     var event = String(data.event || '');
 
@@ -95,6 +97,7 @@ function doPost(e) {
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     if (event === 'wall') return saveWall(ss, id, data);
+    if (event === 'move') return moveGifts(ss, data);
     if (event === 'whisper') return saveWhisper(ss, id, data, list);
     ss.getSheetByName(LOG).appendRow([new Date(), id, event]);
     return reply('ok');
@@ -148,7 +151,14 @@ function saveWall(ss, id, data) {
     saved.push({ kind: it.kind === 'card' ? 'card' : 'doodle', url: 'https://lh3.googleusercontent.com/d/' + file.getId() });
   });
   if (!saved.length) return reply('ignored');
-  ss.getSheetByName(WALL).appendRow([new Date(), id, clip(data.nick, 20), clip(data.text, 300), JSON.stringify(saved), true]);
+  var look = data.look || {};
+  var meta = {
+    uid: /^[0-9a-f-]{36}$/i.test(String(look.uid || '')) ? String(look.uid) : Utilities.getUuid(),
+    type: ['box', 'ornament', 'sock', 'frame'].indexOf(look.type) >= 0 ? look.type : 'box',
+    style: Math.max(0, Math.min(11, Number(look.style) || 0)),
+    x: clamp01(look.x), y: clamp01(look.y),
+  };
+  ss.getSheetByName(WALL).appendRow([new Date(), id, clip(data.nick, 20), clip(data.text, 300), JSON.stringify(saved), true, JSON.stringify(meta)]);
   return reply('ok');
 }
 
@@ -167,6 +177,50 @@ function saveWhisper(ss, id, data, list) {
 function clip(v, n) {
   var t = String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
   return /^[=+\-@]/.test(t) ? "'" + t : t;
+}
+
+function clamp01(v) {
+  var n = Number(v);
+  return isNaN(n) ? 0.5 : Math.max(0, Math.min(1, n));
+}
+
+/** 讀「版面」欄；舊資料沒有這欄就給預設值 */
+function readMeta(cell, i) {
+  try {
+    var m = JSON.parse(cell);
+    if (m && m.uid) return m;
+  } catch (err) {}
+  return { uid: 'old-' + i, type: 'box', style: i % 6, x: 0, y: 0 };
+}
+
+/** 搬動回禮的位置：朋友只能搬自己的（用信件 ID 比對），你用管理金鑰可以搬全部 */
+function moveGifts(ss, data) {
+  var moves = (data.moves || []).slice(0, 60);
+  if (!moves.length) return reply('ignored');
+  var adminKey = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
+  var isOwner = !!adminKey && String(data.key || '') === adminKey;
+  var id = String(data.id || '');
+  if (!isOwner && !/^[0-9a-f]{64}$/.test(id)) return reply('forbidden');
+
+  var sh = ss.getSheetByName(WALL);
+  if (!sh || sh.getLastRow() < 2) return reply('ignored');
+  var n = sh.getLastRow() - 1;
+  var rows = sh.getRange(2, 1, n, 7).getValues();
+  var want = {};
+  moves.forEach(function (m) { want[String(m.uid)] = m; });
+
+  var changed = 0;
+  for (var i = 0; i < n; i++) {
+    var meta = readMeta(rows[i][6], i);
+    var m = want[meta.uid];
+    if (!m) continue;
+    if (!isOwner && String(rows[i][1]).trim() !== id) continue; // 不是自己的就跳過
+    meta.x = clamp01(m.x);
+    meta.y = clamp01(m.y);
+    sh.getRange(i + 2, 7).setValue(JSON.stringify(meta));
+    changed++;
+  }
+  return reply('ok:' + changed);
 }
 
 function getFolder() {
@@ -190,14 +244,16 @@ function lobbyData(key) {
   var whispers = rows(WHISPER, 4).map(function (r) {
     return { time: new Date(r[0]).getTime(), name: r[2] || nameOf[String(r[1]).trim()] || '', text: r[3] };
   });
-  var gifts = rows(WALL, 6).map(function (r) {
+  var gifts = rows(WALL, 7).map(function (r, i) {
     var items = [];
     try { items = JSON.parse(r[4]); } catch (err) {}
+    var meta = readMeta(r[6], i);
     return {
       time: new Date(r[0]).getTime(),
       who: nameOf[String(r[1]).trim()] || '',
       nick: r[2], text: r[3], items: items,
       hidden: r[5] === false || String(r[5]).toUpperCase() === 'FALSE',
+      uid: meta.uid, type: meta.type, style: meta.style, x: meta.x, y: meta.y,
     };
   });
   var people = rows(LIST, 8).map(function (r) {
@@ -217,11 +273,12 @@ function doGet(e) {
     var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(WALL);
     var out = [];
     if (sh && sh.getLastRow() > 1) {
-      sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().forEach(function (r) {
+      sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues().forEach(function (r, i) {
         if (r[5] === false || String(r[5]).toUpperCase() === 'FALSE') return;
         var items = [];
         try { items = JSON.parse(r[4]); } catch (err) {}
-        out.push({ time: new Date(r[0]).getTime(), nick: r[2], text: r[3], items: items });
+        var meta = readMeta(r[6], i);
+        out.push({ time: new Date(r[0]).getTime(), nick: r[2], text: r[3], items: items, uid: meta.uid, type: meta.type, style: meta.style, x: meta.x, y: meta.y });
       });
     }
     out.sort(function (a, b) { return b.time - a.time; });

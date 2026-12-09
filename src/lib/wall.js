@@ -11,9 +11,10 @@ const svg = (body, bg = '#f4ecdc') =>
   'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><rect width="300" height="300" fill="${bg}"/>${body}</svg>`)
 
 const SEED = [
-  { nick: '小雪', text: '今年也謝謝你！', time: 1, items: [{ kind: 'doodle', url: svg('<path d="M150 50 L175 130 L260 135 L192 185 L215 265 L150 218 L85 265 L108 185 L40 135 L125 130Z" fill="#e3aa3e" stroke="#2b2230" stroke-width="6" stroke-linejoin="round"/>') }] },
-  { nick: '阿豪', text: '', time: 2, items: [{ kind: 'doodle', url: svg('<path d="M150 40 L95 130 H125 L75 210 H225 L175 130 H205Z" fill="#55683c" stroke="#2b2230" stroke-width="6" stroke-linejoin="round"/><rect x="138" y="210" width="24" height="40" fill="#6a3826"/><circle cx="130" cy="150" r="9" fill="#b8393a"/><circle cx="172" cy="185" r="9" fill="#e3aa3e"/>', '#cfe0ff') }] },
-  { nick: '米米', text: '畫了一張卡片給你', time: 3, items: [{ kind: 'card', url: svg('<rect x="24" y="24" width="252" height="252" fill="none" stroke="#b8393a" stroke-width="8" stroke-dasharray="14 8"/><text x="150" y="165" font-size="48" text-anchor="middle" fill="#2b2230" font-family="serif">Merry</text>', '#fff6e6') }] },
+  { uid: 's1', nick: '小雪', text: '今年也謝謝你！', time: 1, type: 'box', style: 0, items: [{ kind: 'doodle', url: svg('<path d="M150 50 L175 130 L260 135 L192 185 L215 265 L150 218 L85 265 L108 185 L40 135 L125 130Z" fill="#e3aa3e" stroke="#2b2230" stroke-width="6" stroke-linejoin="round"/>') }] },
+  { uid: 's2', nick: '阿豪', text: '', time: 2, type: 'ornament', style: 4, items: [{ kind: 'doodle', url: svg('<path d="M150 40 L95 130 H125 L75 210 H225 L175 130 H205Z" fill="#55683c" stroke="#2b2230" stroke-width="6" stroke-linejoin="round"/><rect x="138" y="210" width="24" height="40" fill="#6a3826"/><circle cx="130" cy="150" r="9" fill="#b8393a"/><circle cx="172" cy="185" r="9" fill="#e3aa3e"/>', '#cfe0ff') }] },
+  { uid: 's3', nick: '米米', text: '畫了一張卡片給你', time: 3, type: 'frame', style: 2, items: [{ kind: 'card', url: svg('<rect x="24" y="24" width="252" height="252" fill="none" stroke="#b8393a" stroke-width="8" stroke-dasharray="14 8"/><text x="150" y="165" font-size="48" text-anchor="middle" fill="#2b2230" font-family="serif">Merry</text>', '#fff6e6') }] },
+  { uid: 's4', nick: '阿哲', text: '', time: 4, type: 'sock', style: 1, items: [{ kind: 'doodle', url: svg('<circle cx="150" cy="150" r="90" fill="#3f8a86"/>') }] },
 ]
 
 const readDemo = () => {
@@ -42,15 +43,48 @@ async function postJson(body) {
   })
 }
 
-/** 送出回禮：items = [{ kind: 'doodle' | 'card', dataUrl }]，nick = 朋友自己填的暱稱 */
-export async function postGift({ id, nick, text, items }) {
+/**
+ * 送出回禮
+ *   items = [{ kind: 'doodle' | 'card', dataUrl }]
+ *   nick  = 朋友自己填的暱稱
+ *   look  = { type: 'box' | 'ornament' | 'sock' | 'frame', style, x, y } 這份回禮長什麼樣、擺在哪
+ */
+export async function postGift({ id, nick, text, items, look }) {
+  // uid 在這裡產生：送出用 no-cors 收不到回應，先記起來，之後才知道哪一份是自己放的
+  const uid = crypto.randomUUID ? crypto.randomUUID() : `u-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  rememberMine(uid)
   if (!wallIsLive) {
     const mine = readDemo()
-    mine.push({ nick, text, time: Date.now(), items: items.map((i) => ({ kind: i.kind, url: i.dataUrl })) })
+    mine.push({ uid, nick, text, time: Date.now(), ...look, items: items.map((i) => ({ kind: i.kind, url: i.dataUrl })) })
     localStorage.setItem(DEMO_KEY, JSON.stringify(mine))
     return
   }
-  await postJson({ id, event: 'wall', nick, text, items })
+  await postJson({ id, event: 'wall', nick, text, items, look: { ...look, uid } })
+}
+
+const MINE_KEY = 'letter2026.myGifts'
+
+/** 這台裝置放過哪幾份回禮（只用來判斷能不能拖） */
+export function myGiftUids() {
+  try { return JSON.parse(localStorage.getItem(MINE_KEY) || '[]') } catch { return [] }
+}
+function rememberMine(uid) {
+  try { localStorage.setItem(MINE_KEY, JSON.stringify([...myGiftUids(), uid].slice(-50))) } catch { /* 略過 */ }
+}
+
+/** 搬動回禮的位置。朋友只能搬自己的（帶 id），你在「我的房間」用管理金鑰可以搬全部 */
+export async function moveGifts({ id, key, moves }) {
+  if (!moves.length) return
+  if (!wallIsLive) {
+    const mine = readDemo()
+    for (const m of moves) {
+      const hit = mine.find((g) => g.uid === m.uid)
+      if (hit) Object.assign(hit, { x: m.x, y: m.y })
+    }
+    localStorage.setItem(DEMO_KEY, JSON.stringify(mine))
+    return
+  }
+  await postJson({ event: 'move', id, key, moves })
 }
 
 /** 悄悄話：只有你（試算表的擁有者）看得到 */

@@ -51,7 +51,7 @@ export default function Lobby() {
 
   return (
     <>
-      <Room owner data={data} onRefresh={() => load(key)} />
+      <Room owner authKey={key} data={data} onRefresh={() => load(key)} />
       <button
         type="button"
         className="lb-out"

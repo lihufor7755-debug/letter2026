@@ -215,49 +215,67 @@ body { font-family: 'Huninn', system-ui, sans-serif; color: #fff8ec; -webkit-tap
 .gf-got { margin: 0; color: #f4ecdc; font-family: 'LXGW WenKai TC', serif; font-size: 20px; }
 .gf-btn { background: #f4ecdc; color: #2b2230; font-size: 16px; padding: 10px 30px; }
 
-/* ── 小屋裡面・回禮區 ── */
-.rm { position: absolute; inset: 0; overflow: hidden; background: #6a3826; animation: proto-fade 0.5s ease both; z-index: 3; }
+/* ── 小屋裡面・回禮區（寬版，可左右滑） ── */
+.rm { position: absolute; inset: 0; overflow: hidden; background: #3a1f16; animation: proto-fade 0.5s ease both; z-index: 3; }
+.rm-scroll { position: absolute; inset: 0; z-index: 1; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.rm-scroll::-webkit-scrollbar { display: none; }
+/* 舞台固定 5:4，高度填滿畫面；手機上比螢幕寬，所以可以左右滑 */
+.rm-stage { position: relative; height: 100%; width: max(125vh, 100%); margin: 0 auto; }
 .rm-art { position: absolute; inset: 0; width: 100%; height: 100%; }
-.rm-glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 60%, rgba(246, 207, 115, 0.22), transparent 62%), radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(25, 10, 15, 0.5)); }
+.rm-glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 72% 62%, rgba(246, 207, 115, 0.2), transparent 42%), radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(25, 10, 15, 0.45)); }
 .rm-fire { transform-box: fill-box; transform-origin: 50% 100%; animation: rm-flick 0.5s ease-in-out infinite alternate; }
 @keyframes rm-flick { from { transform: scaleY(0.92) skewX(-2deg); } to { transform: scaleY(1.06) skewX(2deg); } }
-.rm-top { position: absolute; top: calc(18px + env(safe-area-inset-top)); left: 0; right: 0; text-align: center; color: #f4ecdc; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
-.rm-top p { margin: 0; font-family: 'LXGW WenKai TC', serif; font-size: 22px; letter-spacing: 0.2em; }
-.rm-top small { opacity: 0.8; font-size: 13px; }
-.rm-shelf-wrap {
-  position: absolute; left: 50%; width: min(100%, 520px); transform: translateX(-50%);
-  bottom: calc(126px + env(safe-area-inset-bottom));
+
+/* 房間裡可以拿起來拖的東西 */
+.ri {
+  position: absolute; transform: translate(-50%, -50%); padding: 0; border: 0; background: none; cursor: pointer;
+  color: #f4ecdc; font-family: inherit; touch-action: pan-x; -webkit-tap-highlight-color: transparent;
 }
-.rm-shelf {
-  display: grid; grid-auto-flow: column; grid-auto-columns: var(--box, 74px); gap: 6px 8px; padding: 8px 16px;
-  overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; justify-content: center;
-  scroll-snap-type: x proximity;
+.ri .gl-svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45)); transition: transform 0.18s; }
+.ri-can { touch-action: none; }
+.ri-can .gl-svg { cursor: grab; }
+.ri-held { z-index: 500; }
+.ri-held .gl-svg { transform: scale(1.14) rotate(-3deg); filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.55)); }
+.ri-off { opacity: 0.5; }
+.ri-name, .ri-n, .ri-hidden { pointer-events: none; }
+.ri-name {
+  position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); max-width: 150%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; text-shadow: 0 1px 4px #000;
 }
-.rm-shelf > * { scroll-snap-align: center; }
-/* 可以滑的時候：左右邊緣淡出，並顯示提示 */
-.rm-can-scroll .rm-shelf { justify-content: start; -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
-.rm-more {
-  display: block; text-align: center; font-size: 11px; color: rgba(244, 236, 220, 0.65); text-shadow: 0 1px 4px #000;
-  letter-spacing: 0.1em; margin-top: 2px;
+.ri-n { position: absolute; top: -4px; right: -6px; min-width: 17px; padding: 0 4px; border-radius: 9px; background: #e3aa3e; color: #3a2410; font-style: normal; font-size: 11px; line-height: 17px; }
+.ri-hidden { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); font-style: normal; font-size: 10px; background: rgba(20, 10, 15, 0.75); padding: 1px 5px; border-radius: 6px; white-space: nowrap; }
+
+.rm-top { position: absolute; z-index: 12; top: calc(14px + env(safe-area-inset-top)); left: 0; right: 0; text-align: center; color: #f4ecdc; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); pointer-events: none; }
+.rm-top p { margin: 0; font-family: 'LXGW WenKai TC', serif; font-size: 21px; letter-spacing: 0.2em; }
+.rm-top small { opacity: 0.8; font-size: 12px; }
+.rm-empty { position: absolute; z-index: 12; left: 0; right: 0; top: 46%; margin: 0; text-align: center; color: #f4ecdc; font-size: 14px; text-shadow: 0 1px 6px #000; pointer-events: none; }
+.rm-scrim {
+  position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: calc(104px + env(safe-area-inset-bottom)); pointer-events: none;
+  background: linear-gradient(transparent, rgba(24, 12, 10, 0.72) 58%, rgba(24, 12, 10, 0.86));
 }
-.rm-shelf::-webkit-scrollbar { display: none; }
-.rm-shelf > :first-child { margin-left: auto; }
-.rm-shelf > :last-child { margin-right: auto; }
-.rm-box { position: relative; width: 100%; border: 0; background: none; cursor: pointer; padding: 0; color: #f4ecdc; font-size: 12px; text-align: center; font-family: inherit; }
-.rm-box svg { width: 100%; display: block; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45)); transition: transform 0.2s; }
-.rm-box:active svg { transform: scale(0.94) rotate(-3deg); }
-.rm-box span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; text-shadow: 0 1px 4px #000; }
-.rm-box em { position: absolute; top: 4px; right: 2px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: #e3aa3e; color: #3a2410; font-style: normal; font-size: 11px; line-height: 18px; }
-.rm-empty { margin: 0 auto; color: #f4ecdc; font-size: 14px; text-shadow: 0 1px 6px #000; }
-.rm-actions { position: absolute; left: 0; right: 0; bottom: calc(30px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 0 12px; }
+.rm-replay {
+  position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; z-index: 12; padding: 7px 14px; border-radius: 999px;
+  border: 1px solid rgba(244, 236, 220, 0.4); background: rgba(20, 10, 15, 0.5); color: #f4ecdc; font: 13px 'LXGW WenKai TC', serif; cursor: pointer;
+}
+.rm-actions { position: absolute; z-index: 12; left: 0; right: 0; bottom: calc(22px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 0 12px; pointer-events: none; }
+.rm-actions button { pointer-events: auto; }
 .rm-send, .rm-ghost, .rm-close {
   padding: 10px 22px; border-radius: 999px; font-size: 15px; cursor: pointer; font-family: 'LXGW WenKai TC', serif; border: 1px solid transparent;
 }
 .rm-send { background: #e3aa3e; color: #3a2410; }
 .rm-send:disabled { opacity: 0.5; }
-.rm-ghost { background: rgba(20, 10, 15, 0.45); color: #f4ecdc; border-color: rgba(244, 236, 220, 0.5); }
+.rm-ghost { background: rgba(20, 10, 15, 0.5); color: #f4ecdc; border-color: rgba(244, 236, 220, 0.5); }
 .rm-close { background: transparent; color: #2b2230; border-color: #b9a98a; }
-.rm-demo { position: absolute; left: 0; right: 0; bottom: calc(4px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font-size: 11px; color: rgba(244, 236, 220, 0.65); pointer-events: none; }
+.rm-demo { position: absolute; left: 0; right: 0; bottom: calc(2px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font-size: 11px; color: rgba(244, 236, 220, 0.6); pointer-events: none; }
+
+/* 挑樣式 */
+.rm-step { margin: 6px 0 0; font-size: 13px; opacity: 0.7; }
+.rm-styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 8px; }
+.rm-style { padding: 6px; border: 2px solid transparent; border-radius: 10px; background: rgba(43, 34, 48, 0.07); cursor: pointer; }
+.rm-style.on { border-color: #55683c; background: #e8e0cb; }
+.rm-style .gl-svg { width: 100%; height: auto; display: block; }
+.rm-note-tip { margin: 0; font-size: 12px; opacity: 0.7; }
+
 .rm-intro { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: #16244f; color: #f4ecdc; font-family: 'LXGW WenKai TC', serif; font-size: 24px; letter-spacing: 0.3em; }
 .rm-sheet { position: absolute; inset: 0; z-index: 20; background: rgba(8, 12, 30, 0.7); display: flex; align-items: flex-end; justify-content: center; }
 .rm-panel {
