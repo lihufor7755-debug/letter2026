@@ -1,10 +1,13 @@
 // 【暫時】互動拆信（試做）：點封蠟 → 信封蓋打開 → 用手指把信往上拉出來 → 摺起來的信紙 → 點一下攤開 → 一頁一頁翻
 // 畫風和開場一樣（共用 paint.jsx 的配色、格紋、紙紋；roughen.js 的手繪邊）。
+// 看完最後一頁 →「看完了，點我」→ 小驚喜（Gift.jsx）。
 // 內容是用密碼解開的那封信：有 Canva 卡片就放卡片圖，沒有就放文字信紙。
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { C, SnowLayer } from './paint.jsx'
 import { roughen } from './roughen.js'
+import Zoom from './Zoom.jsx'
+import Gift from './Gift.jsx'
 
 // 信封座標（viewBox 0 0 300 420）
 const ENV = { x: 20, y: 230, w: 260, h: 170 }
@@ -116,13 +119,44 @@ function FoldLetter({ letter, size, onOpened }) {
   )
 }
 
-// 攤開之後：一次看一頁，有下一頁就按「下一頁」翻過去（不用捲動）
-function Pager({ letter, sizes, onReplay }) {
+// 把卡片圖存到手機：優先跳出系統的分享選單（iPhone 可以選「儲存影像」），不行就直接下載。轉成 PNG 相容性最好。
+async function saveImage(dataUrl, name) {
+  const img = await new Promise((ok, fail) => {
+    const im = new Image()
+    im.onload = () => ok(im)
+    im.onerror = fail
+    im.src = dataUrl
+  })
+  const c = document.createElement('canvas')
+  c.width = img.naturalWidth
+  c.height = img.naturalHeight
+  c.getContext('2d').drawImage(img, 0, 0)
+  const blob = await new Promise((ok) => c.toBlob(ok, 'image/png'))
+  const file = new File([blob], `${name}.png`, { type: 'image/png' })
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] })
+      return
+    } catch (e) {
+      if (e.name === 'AbortError') return
+    }
+  }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = file.name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+}
+
+// 攤開之後：一次看一頁，有下一頁就按「下一頁」翻過去（不用捲動）；最後一頁出現「看完了，點我」
+function Pager({ letter, sizes, onFinish }) {
   const [i, setI] = useState(0)
+  const [zoom, setZoom] = useState(false)
   const card = useRef()
   const busy = useRef(false)
   const count = sizes.length
   const size = sizes[i]
+  const src = letter?.pages?.[i]?.dataUrl
 
   function go(dir) {
     const next = i + dir
@@ -149,13 +183,22 @@ function Pager({ letter, sizes, onReplay }) {
           <button type="button" onClick={() => go(1)} disabled={i === count - 1}>下一頁 ›</button>
         </div>
       )}
-      <button type="button" className="ub-replay" onClick={onReplay}>↻ 再看一次開場</button>
+      {src && (
+        <div className="ub-tools">
+          <button type="button" onClick={() => setZoom(true)}>放大看</button>
+          <button type="button" onClick={() => saveImage(src, `${letter?.name || '卡片'}-${i + 1}`)}>存成圖片</button>
+        </div>
+      )}
+      {i === count - 1 && (
+        <button type="button" className="ub-done" onClick={onFinish}>看完了，點我</button>
+      )}
+      {zoom && src && <Zoom src={src} onClose={() => setZoom(false)} />}
     </div>
   )
 }
 
 export default function Unbox({ letter, onReplay }) {
-  const [step, setStep] = useState('seal') // seal → opening → pull → out → folded → open
+  const [step, setStep] = useState('seal') // seal → opening → pull → out → folded → open → gift → end
   const sizes = usePageSizes(letter)
   const size = sizes?.[0]
   const svgRef = useRef()
@@ -295,7 +338,14 @@ export default function Unbox({ letter, onReplay }) {
         </>
       )}
       {step === 'folded' && size && <FoldLetter letter={letter} size={size} onOpened={() => setStep('open')} />}
-      {step === 'open' && sizes && <Pager letter={letter} sizes={sizes} onReplay={onReplay} />}
+      {step === 'open' && sizes && <Pager letter={letter} sizes={sizes} onFinish={() => setStep('gift')} />}
+      {step === 'gift' && <Gift gift={letter?.gift} onReplay={onReplay} onNext={() => setStep('end')} />}
+      {step === 'end' && (
+        <div className="gf-after">
+          <p className="gf-got">（這裡之後接：回到小屋、走進房間、回禮區）</p>
+          <button type="button" className="ub-replay" onClick={onReplay}>↻ 再看一次開場</button>
+        </div>
+      )}
       <div className="pb-paper" />
     </div>
   )

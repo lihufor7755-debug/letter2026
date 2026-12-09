@@ -46,3 +46,23 @@ export async function cardFileToDataUrl(file, maxSide = 2000) {
   const webp = canvas.toDataURL('image/webp', 0.88)
   return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.9)
 }
+
+/**
+ * 小禮物（透明背景 PNG）：縮到最長邊 maxSide，保留透明（WebP 有 alpha）。
+ */
+export async function giftFileToDataUrl(file, maxSide = 700) {
+  const raw = await readFileAsDataUrl(file)
+  const img = await new Promise((ok, fail) => {
+    const im = new Image()
+    im.onload = () => ok(im)
+    im.onerror = fail
+    im.src = raw
+  })
+  const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(img.naturalWidth * scale)
+  canvas.height = Math.round(img.naturalHeight * scale)
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+  const webp = canvas.toDataURL('image/webp', 0.9)
+  return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/png')
+}

@@ -84,6 +84,8 @@ for (const f of friends) {
   }
   // Canva 卡片圖（每頁一張）
   if (f.pages?.length) payload.pages = f.pages.map((p) => ({ dataUrl: p.dataUrl }))
+  // 小禮物（透明背景圖，看完卡片後彈出）
+  if (f.gift?.dataUrl) payload.gift = { dataUrl: f.gift.dataUrl }
   // 照片框與上傳的貼紙圖片：以 data URL 放進加密檔（只放有用到的圖片）
   if (f.photo) payload.photo = f.photo
   const used = new Set(payload.decorations.map((d) => d.src).filter((src) => src?.startsWith('upload:')).map((src) => src.slice(7)))
@@ -114,4 +116,12 @@ console.table(rows)
 const listPath = resolve(root, '信件名單.local.tsv')
 writeFileSync(listPath, ids.map(([id, name]) => `${id}\t${name}`).join('\n') + '\n')
 console.log(`\n📋 已產生 信件名單.local.tsv（貼進試算表「名單」分頁用）`)
+
+// 5. 「密碼對照表」：名字、密碼、通關密語、小禮物…，貼進你【自己的、不分享的】試算表。只存在你電腦上（*.local.tsv 不進 GitHub）。
+// 不要貼進記錄打開次數的那份試算表（那份有網頁程式在讀）。
+const header = ['名字', '密碼', '通關密語', '彩蛋內容', '卡片頁數', '小禮物', '信件編號（前12碼）']
+const sheetRows = jobs.map(({ f, id }) => [f.name, f.password, f.passphrase || '', f.eggContent || '', f.pages?.length || (f.letter ? '文字信' : 0), f.gift?.dataUrl ? '有' : '', id.slice(0, 12)])
+const clean = (v) => String(v).replace(/[\t\r\n]+/g, ' ')
+writeFileSync(resolve(root, '密碼對照表.local.tsv'), [header, ...sheetRows].map((r) => r.map(clean).join('\t')).join('\n') + '\n')
+console.log('🔑 已產生 密碼對照表.local.tsv（貼進你自己的試算表；不要分享、不要貼進記錄用的那份）')
 console.log(`\n✅ 完成！加密檔在 public/letters/（共 ${friends.length} 個）。`)

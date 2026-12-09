@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import Card, { CARD_UNITS, resolveSrc } from '../Card.jsx'
 import DecorationLayer, { constrain } from './DecorationLayer.jsx'
 import ImageCropper from './ImageCropper.jsx'
-import { readFileAsDataUrl, cardFileToDataUrl } from './imageUtils.js'
+import { readFileAsDataUrl, cardFileToDataUrl, giftFileToDataUrl } from './imageUtils.js'
 import CardPages from '../CardPages.jsx'
 
 // 本機信件編輯器：寫信、設通關密語、放照片、拖曳貼紙，存回 friends.local.json。
@@ -215,6 +215,11 @@ export default function Editor() {
     update({ pages: [...(friend.pages || []), ...added] })
     setPageMsg('')
   }
+  async function setGift(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (file) update({ gift: { dataUrl: await giftFileToDataUrl(file) } })
+  }
   function movePage(i, d) {
     const pages = [...friend.pages]
     ;[pages[i], pages[i + d]] = [pages[i + d], pages[i]]
@@ -284,6 +289,21 @@ export default function Editor() {
               <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden onChange={addPages} />
             </label>
             {pageMsg && <p className="muted">{pageMsg}</p>}
+          </fieldset>
+
+          <fieldset>
+            <legend>小禮物（透明背景 PNG，看完卡片後從禮物盒彈出來）</legend>
+            {friend.gift?.dataUrl && (
+              <div className="ed-row ed-page">
+                <img className="ed-page-thumb" src={friend.gift.dataUrl} alt="" style={{ background: '#ddd' }} />
+                <span className="muted">{kb(friend.gift.dataUrl)} KB</span>
+                <button type="button" className="btn danger" onClick={() => update({ gift: undefined })}>刪除</button>
+              </div>
+            )}
+            <label className="btn primary">
+              {friend.gift?.dataUrl ? '換一個小禮物' : '＋ 上傳小禮物'}
+              <input type="file" accept="image/png,image/webp,image/gif" hidden onChange={setGift} />
+            </label>
           </fieldset>
 
           <details className="ed-fallback" open={!(friend.pages || []).length}>

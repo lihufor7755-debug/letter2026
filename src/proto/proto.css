@@ -178,3 +178,38 @@ body { font-family: 'Huninn', system-ui, sans-serif; color: #fff8ec; -webkit-tap
   background: #b8393a; color: #f4ecdc;
 }
 .lt-tag button:disabled { opacity: 0.45; cursor: default; }
+
+/* ── 放大、存圖、看完 ── */
+.ub-tools { display: flex; gap: 12px; }
+.ub-tools button, .gf-btn {
+  padding: 8px 18px; border: 1px solid rgba(244, 236, 220, 0.55); border-radius: 999px; background: transparent;
+  color: #f4ecdc; font-size: 14px; cursor: pointer; font-family: 'LXGW WenKai TC', serif;
+}
+.ub-done {
+  padding: 12px 34px; border: 0; border-radius: 999px; background: #e3aa3e; color: #3a2410; font-size: 18px; cursor: pointer;
+  font-family: 'LXGW WenKai TC', serif; box-shadow: 0 6px 22px rgba(227, 170, 62, 0.35); animation: ub-pulse 1.8s ease-in-out infinite;
+}
+.zm {
+  position: fixed; inset: 0; z-index: 40; background: rgba(8, 12, 30, 0.94); touch-action: none; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.zm img { max-width: 96vw; max-height: 92vh; object-fit: contain; transform-origin: 50% 50%; user-select: none; -webkit-user-drag: none; will-change: transform; }
+.zm-close {
+  position: absolute; top: calc(14px + env(safe-area-inset-top)); left: 14px; padding: 8px 16px; border: 0; border-radius: 999px;
+  background: #f4ecdc; color: #2b2230; font-size: 15px; cursor: pointer;
+}
+.zm-hint { position: absolute; bottom: calc(16px + env(safe-area-inset-bottom)); margin: 0; color: rgba(244, 236, 220, 0.6); font-size: 13px; pointer-events: none; }
+
+/* ── 小驚喜 ── */
+.gf-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; z-index: 6; width: 100%; }
+.gf-say { margin: 0; min-height: 2em; color: #f4ecdc; font-family: 'LXGW WenKai TC', serif; font-size: 22px; animation: gf-pop 0.35s ease both; }
+@keyframes gf-pop { from { transform: scale(0.8); opacity: 0; } }
+.gf-stage { position: relative; width: min(64vw, 260px); height: min(64vw, 260px); margin-top: 90px; }
+.gf-box { position: absolute; inset: 0; }
+.gf-box-live { cursor: pointer; }
+.gf-box svg { width: 100%; height: 100%; overflow: visible; }
+.gf-item { position: absolute; left: 50%; top: 20%; width: 78%; margin-left: -39%; z-index: 2; pointer-events: none; }
+.gf-item img, .gf-item svg { width: 100%; display: block; filter: drop-shadow(0 6px 14px rgba(5, 10, 30, 0.45)); }
+.gf-after { display: flex; flex-direction: column; align-items: center; gap: 14px; z-index: 6; margin-top: 70px; text-align: center; padding: 0 24px; }
+.gf-got { margin: 0; color: #f4ecdc; font-family: 'LXGW WenKai TC', serif; font-size: 20px; }
+.gf-btn { background: #f4ecdc; color: #2b2230; font-size: 16px; padding: 10px 30px; }
