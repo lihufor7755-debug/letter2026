@@ -53,3 +53,16 @@ body { font-family: 'Huninn', system-ui, sans-serif; color: #fff8ec; -webkit-tap
   animation-name: pb-fall; animation-timing-function: linear; animation-iteration-count: infinite;
 }
 @keyframes pb-fall { to { transform: translate(var(--dx), calc(100vh + 400px)); } }
+/* 手繪質感 */
+.pb-snow i { background: #f4ecdc; }
+.pb-snow-flake i {
+  border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Cpath d='M-8 0H8M0-8V8M-5.6-5.6L5.6 5.6M-5.6 5.6L5.6-5.6' stroke='%23f4ecdc' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.pb-bulb { animation: pb-bulb 1.4s ease-in-out infinite alternate; }
+@keyframes pb-bulb { from { opacity: 0.45; } to { opacity: 1; } }
+.pb-paper {
+  position: absolute; inset: 0; pointer-events: none; z-index: 5; mix-blend-mode: multiply; opacity: 0.32;
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(40, 20, 30, 0.35)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55  0 0 0 0 0.5  0 0 0 0 0.45  0 0 0 -1.1 1.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
