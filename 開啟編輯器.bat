@@ -1,21 +1,40 @@
 @echo off
-chcp 65001 >nul
 cd /d "%~dp0"
-title 信件編輯器 - 使用期間請不要關掉這個視窗
+title letter2026 editor - keep this window open
+
 where node >nul 2>nul
 if errorlevel 1 (
-  echo 找不到 Node.js，請先安裝：https://nodejs.org
+  echo.
+  echo  Node.js not found.  Install it from https://nodejs.org  then run this again.
+  echo.
   pause
   exit /b 1
 )
+
 if not exist node_modules (
-  echo 第一次使用，正在安裝需要的套件，請稍等幾分鐘...
+  echo.
+  echo  First run: installing packages, this takes a few minutes...
+  echo.
   call npm install
 )
+
+netstat -ano | findstr /c:":5173" >nul
+if not errorlevel 1 (
+  echo.
+  echo  Editor is already running. Opening browser...
+  echo.
+  start "" "http://localhost:5173/editor.html"
+  timeout /t 3 >nul
+  exit /b 0
+)
+
 echo.
-echo 編輯器啟動中，瀏覽器會自動打開。
-echo 如果沒有打開，請手動輸入網址：http://localhost:5173/editor.html
-echo 使用期間請不要關掉這個視窗，關掉編輯器就會停止。
+echo  Starting editor...  Browser opens automatically.
+echo  If not, open:  http://localhost:5173/editor.html
+echo.
+echo  *** KEEP THIS WINDOW OPEN while you use the editor ***
 echo.
 call npm run editor
+echo.
+echo  Editor stopped.
 pause
