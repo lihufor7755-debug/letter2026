@@ -10,6 +10,9 @@ import { roughen } from './roughen.js'
 import { cardFileToDataUrl } from '../editor/imageUtils.js'
 import { listGifts, postGift, sendWhisper, wallIsLive } from '../lib/wall.js'
 import Doodle from './Doodle.jsx'
+
+// Google 雲端硬碟的圖片可以指定寬度，列表和檢視用小圖，放大才抓原圖，手機省流量
+const sized = (url, w) => (/lh3\.googleusercontent\.com\/d\//.test(url) ? `${url}=w${w}` : url)
 import Zoom from './Zoom.jsx'
 
 const BOW = [C.mustard, '#3f8a86', C.cream, '#e8786a']
@@ -107,7 +110,7 @@ function Viewer({ g, onClose }) {
     <div className="rm-sheet rm-viewer" onClick={onClose}>
       <div className="rm-panel" onClick={(e) => e.stopPropagation()}>
         <p className="rm-who">{g.nick || '匿名'} 的回禮{g.who && g.who !== g.nick ? `（${g.who}）` : ''}</p>
-        {it && <img className="rm-img" src={it.url} alt="" onClick={() => setZoom(true)} />}
+        {it && <img className="rm-img" src={sized(it.url, 900)} alt="" onClick={() => setZoom(true)} />}
         {g.items.length > 1 && (
           <div className="ub-nav">
             <button type="button" onClick={() => setK(Math.max(0, k - 1))} disabled={k === 0}>‹</button>
@@ -118,7 +121,7 @@ function Viewer({ g, onClose }) {
         {g.text && <p className="rm-text">{g.text}</p>}
         <button type="button" className="rm-close" onClick={onClose}>關起來</button>
       </div>
-      {zoom && it && <Zoom src={it.url} onClose={() => setZoom(false)} />}
+      {zoom && it && <Zoom src={sized(it.url, 2000)} onClose={() => setZoom(false)} />}
     </div>
   )
 }
@@ -261,6 +264,8 @@ function People({ list, onClose }) {
  *   你自己（owner）：同一個房間，但看得到全部（含被隱藏的回禮）、所有悄悄話和名單
  */
 export default function Room({ letterId, onReplay, owner = false, data = null, onRefresh }) {
+  const shelf = useRef()
+  const [canScroll, setCanScroll] = useState(false)
   const [gifts, setGifts] = useState(null)
   const [panel, setPanel] = useState(null) // 'compose' | 'whisper' | 'whispers' | 'people' | { view: gift }
   const intro = useRef()
@@ -277,6 +282,17 @@ export default function Room({ letterId, onReplay, owner = false, data = null, o
   }, [])
 
   const list = owner ? data?.gifts || [] : gifts
+  // 禮物多的時候排成兩列，還是放不下就左右滑
+  const rows = (list?.length || 0) > 7 ? 2 : 1
+  useEffect(() => {
+    const el = shelf.current
+    if (!el) return
+    const check = () => setCanScroll(el.scrollWidth > el.clientWidth + 8)
+    check()
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [list])
   const whispers = data?.whispers || []
   const people = data?.people || []
 
@@ -288,9 +304,16 @@ export default function Room({ letterId, onReplay, owner = false, data = null, o
         <p>{owner ? '我的房間' : '回禮區'}</p>
         <small>{list ? `${list.length} 份回禮` : '…'}</small>
       </div>
-      <div className="rm-shelf">
-        {list && list.map((g, i) => <Box key={i} g={g} i={i} onOpen={(x) => setPanel({ view: x })} />)}
-        {list && !list.length && <p className="rm-empty">{owner ? '還沒有人放回禮' : '還沒有人放回禮，你當第一個吧'}</p>}
+      <div className={'rm-shelf-wrap' + (canScroll ? ' rm-can-scroll' : '')}>
+        <div
+          className="rm-shelf"
+          ref={shelf}
+          style={{ gridTemplateRows: `repeat(${rows}, auto)`, '--box': rows > 1 ? '56px' : '74px' }}
+        >
+          {list && list.map((g, i) => <Box key={i} g={g} i={i} onOpen={(x) => setPanel({ view: x })} />)}
+          {list && !list.length && <p className="rm-empty">{owner ? '還沒有人放回禮' : '還沒有人放回禮，你當第一個吧'}</p>}
+        </div>
+        {canScroll && <span className="rm-more">← 左右滑看全部 →</span>}
       </div>
       <div className="rm-actions">
         {owner ? (

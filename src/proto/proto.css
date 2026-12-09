@@ -224,17 +224,29 @@ body { font-family: 'Huninn', system-ui, sans-serif; color: #fff8ec; -webkit-tap
 .rm-top { position: absolute; top: calc(18px + env(safe-area-inset-top)); left: 0; right: 0; text-align: center; color: #f4ecdc; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
 .rm-top p { margin: 0; font-family: 'LXGW WenKai TC', serif; font-size: 22px; letter-spacing: 0.2em; }
 .rm-top small { opacity: 0.8; font-size: 13px; }
+.rm-shelf-wrap {
+  position: absolute; left: 50%; width: min(100%, 520px); transform: translateX(-50%);
+  bottom: calc(126px + env(safe-area-inset-bottom));
+}
 .rm-shelf {
-  position: absolute; left: 50%; width: min(100%, 460px); transform: translateX(-50%); box-sizing: border-box; bottom: calc(132px + env(safe-area-inset-bottom)); display: flex; gap: 10px; padding: 8px 16px;
-  overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  display: grid; grid-auto-flow: column; grid-auto-columns: var(--box, 74px); gap: 6px 8px; padding: 8px 16px;
+  overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; justify-content: center;
+  scroll-snap-type: x proximity;
+}
+.rm-shelf > * { scroll-snap-align: center; }
+/* 可以滑的時候：左右邊緣淡出，並顯示提示 */
+.rm-can-scroll .rm-shelf { justify-content: start; -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+.rm-more {
+  display: block; text-align: center; font-size: 11px; color: rgba(244, 236, 220, 0.65); text-shadow: 0 1px 4px #000;
+  letter-spacing: 0.1em; margin-top: 2px;
 }
 .rm-shelf::-webkit-scrollbar { display: none; }
 .rm-shelf > :first-child { margin-left: auto; }
 .rm-shelf > :last-child { margin-right: auto; }
-.rm-box { position: relative; flex: 0 0 auto; width: 74px; border: 0; background: none; cursor: pointer; padding: 0; color: #f4ecdc; font-size: 12px; text-align: center; font-family: inherit; }
+.rm-box { position: relative; width: 100%; border: 0; background: none; cursor: pointer; padding: 0; color: #f4ecdc; font-size: 12px; text-align: center; font-family: inherit; }
 .rm-box svg { width: 100%; display: block; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45)); transition: transform 0.2s; }
 .rm-box:active svg { transform: scale(0.94) rotate(-3deg); }
-.rm-box span { display: block; max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; text-shadow: 0 1px 4px #000; }
+.rm-box span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; text-shadow: 0 1px 4px #000; }
 .rm-box em { position: absolute; top: 4px; right: 2px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: #e3aa3e; color: #3a2410; font-style: normal; font-size: 11px; line-height: 18px; }
 .rm-empty { margin: 0 auto; color: #f4ecdc; font-size: 14px; text-shadow: 0 1px 6px #000; }
 .rm-actions { position: absolute; left: 0; right: 0; bottom: calc(30px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 0 12px; }
