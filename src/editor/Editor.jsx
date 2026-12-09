@@ -7,6 +7,20 @@ import { readFileAsDataUrl } from './imageUtils.js'
 // 本機信件編輯器：寫信、設通關密語、放照片、拖曳貼紙，存回 friends.local.json。
 // 只在你電腦上執行（npm run editor），不會出現在公開網站。
 
+// 貼紙分類（資料夾名稱 → 顯示名稱）；不在清單裡的資料夾會用資料夾名稱顯示
+const CATEGORIES = [
+  ['festive', '🎄 節慶精選'],
+  ['mine', '📁 我的貼紙'],
+  ['smileys', '😊 表情'],
+  ['people', '🙋 人物'],
+  ['animals', '🐻 動物與自然'],
+  ['food', '🍰 食物飲料'],
+  ['activities', '🎉 活動'],
+  ['travel', '🏠 旅遊地點'],
+  ['objects', '🎁 物品'],
+  ['symbols', '💖 符號'],
+]
+
 const blankFriend = (prev) => ({
   name: '',
   password: '',
@@ -53,6 +67,8 @@ export default function Editor() {
   const [selected, setSelected] = useState(null)
   const [preview, setPreview] = useState(false)
   const [cropping, setCropping] = useState(null) // { kind: 'photo'|'sticker', src }
+  const [cat, setCat] = useState('festive')
+  const [query, setQuery] = useState('')
   const innerRef = useRef(null)
   const contentRef = useRef(null)
 
@@ -324,12 +340,26 @@ export default function Editor() {
 
           <div className="ed-stickers">
             <h3>貼紙庫 <span className="muted">點一下加到卡片上，再拖到想放的位置</span></h3>
-            <div className="ed-grid">
-              {stickers.map((s) => (
-                <button key={s.src} type="button" className="ed-sticker" title={s.name} onClick={() => addDecoration(s.src)}>
-                  <img src={s.src} alt={s.name} />
-                </button>
-              ))}
+            <input className="ed-search" type="search" placeholder="搜尋貼紙，例如：貓、蛋糕、snow" value={query} onChange={(e) => setQuery(e.target.value)} />
+            {!query && (
+              <div className="ed-cats">
+                {[...CATEGORIES, ...[...new Set(stickers.map((s) => s.cat))].filter((c) => !CATEGORIES.some(([k]) => k === c)).map((c) => [c, '📁 ' + c])]
+                  .filter(([k]) => stickers.some((s) => s.cat === k))
+                  .map(([k, label]) => (
+                    <button key={k} type="button" className={'ed-cat' + (cat === k ? ' active' : '')} onClick={() => setCat(k)}>
+                      {label} <span className="muted">{stickers.filter((s) => s.cat === k).length}</span>
+                    </button>
+                  ))}
+              </div>
+            )}
+            <div className="ed-grid ed-library">
+              {stickers
+                .filter((s) => (query ? (s.name + ' ' + s.en).toLowerCase().includes(query.trim().toLowerCase()) : s.cat === cat))
+                .map((s) => (
+                  <button key={s.src} type="button" className="ed-sticker" title={s.name} onClick={() => addDecoration(s.src)}>
+                    <img src={s.src} alt={s.name} loading="lazy" />
+                  </button>
+                ))}
             </div>
             <h3>我上傳的圖片 <span className="muted">只放進這封信，會跟信一起加密</span></h3>
             <div className="ed-grid">

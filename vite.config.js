@@ -39,8 +39,22 @@ function editorApi() {
             return send(200, { ok: true })
           }
           if (req.url === '/api/stickers') {
-            const files = (await readdir(STICKERS)).filter((f) => /\.(png|svg|webp|gif|jpe?g)$/i.test(f)).sort()
-            return send(200, files.map((f) => ({ src: `stickers/${f}`, name: f.replace(/\.[^.]+$/, '') })))
+            // 子資料夾＝分類；catalog.json 提供中文名稱；你自己丟進來的檔案用檔名當名稱
+            const isImg = (f) => /\.(png|svg|webp|gif|jpe?g)$/i.test(f)
+            let catalog = {}
+            try { catalog = JSON.parse(await readFile(resolve(STICKERS, 'catalog.json'), 'utf8')) } catch { /* 沒有索引也沒關係 */ }
+            const out = []
+            for (const entry of await readdir(STICKERS, { withFileTypes: true })) {
+              const files = entry.isDirectory()
+                ? (await readdir(resolve(STICKERS, entry.name))).filter(isImg).map((f) => [`${entry.name}/${f}`, entry.name])
+                : isImg(entry.name) ? [[entry.name, 'mine']] : []
+              for (const [rel, cat] of files) {
+                const src = `stickers/${rel}`
+                const name = rel.split('/').pop().replace(/\.[^.]+$/, '')
+                out.push({ src, cat, name: catalog[src]?.zh || name, en: catalog[src]?.en || '' })
+              }
+            }
+            return send(200, out)
           }
         } catch (err) {
           return send(500, { error: String(err.message || err) })
