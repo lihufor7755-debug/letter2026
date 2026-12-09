@@ -14,6 +14,11 @@ import LockTag from './LockTag.jsx'
 import { track } from '../lib/track.js'
 import { PASSWORD_PATTERN, decryptJson, deriveFromPassword } from '../lib/letterCrypto.js'
 
+// 小人的頭髮和鹿角顏色
+const HAIR = '#8a6b52'
+const HAIR_DARK = '#4a2f28'
+const ANTLER = '#8a6f5a'
+
 // 世界座標：400 × 800（直式）。舞台固定 1:2，蓋滿螢幕。
 const W = 400
 const H = 800
@@ -153,18 +158,26 @@ function Cabin({ doorRef, personRef, armRef }) {
             {/* 左手（垂著） */}
             <path d="M-8 -27 Q-12 -19 -12.5 -13" stroke={C.redDark} strokeWidth="4.6" strokeLinecap="round" fill="none" />
             <circle cx="-12.6" cy="-11.6" r="2.6" fill={C.red} />
-            {/* 頭：頭髮在臉後面，只從帽沿下面露出兩側；帽子比頭寬，把頭頂整個蓋住 */}
-            <path d="M-9 -34 Q-10.5 -44 -7 -46 L7 -46 Q10.5 -44 9 -34 Q7.5 -31 6 -33 L-6 -33 Q-7.5 -31 -9 -34Z" fill={C.ink} />
-            <circle cx="0" cy="-38.5" r="7.6" fill={C.skin} />
-            <path d="M-6.6 -42.6 Q-3 -40 0 -41.6 Q3 -40 6.6 -42.6 L6.6 -44 L-6.6 -44Z" fill={C.ink} />
-            <path d="M-9.6 -43.5 Q-9.4 -56 0 -56.5 Q9.4 -56 9.6 -43.5Z" fill={C.olive} />
-            <path d="M-4 -49 Q0 -53 4 -49 M-6 -46 Q0 -50 6 -46" stroke={C.oliveDark} strokeWidth="0.9" fill="none" />
-            <rect x="-10.4" y="-45.6" width="20.8" height="4.2" rx="2" fill={C.cream} />
-            <circle cx="0" cy="-57.5" r="3" fill={C.cream} />
-            <circle cx="-4.6" cy="-36.4" r="1.8" fill={C.cheek} opacity="0.75" />
-            <circle cx="4.6" cy="-36.4" r="1.8" fill={C.cheek} opacity="0.75" />
-            <path d="M-4 -39.5 Q-3 -38.5 -2 -39.5 M2 -39.5 Q3 -38.5 4 -39.5" stroke={C.ink} strokeWidth="0.8" fill="none" strokeLinecap="round" />
-            <path d="M-1.5 -35.2 Q0 -34 1.5 -35.2" stroke={C.ink} strokeWidth="0.7" fill="none" />
+            {/* 頭：暖棕色亂翹短髮、綠色聖誕帽（帽尖垂到右邊）、鹿角從帽子後面露出、粉紅大眼睛、紅臉頰 */}
+            <g stroke={ANTLER} strokeWidth="1.9" strokeLinecap="round" fill="none">
+              <path d="M-7.8 -47 Q-10.8 -52 -10.4 -58 M-10.2 -53.4 Q-13.8 -54.6 -15 -58 M-10.5 -56 Q-8.4 -59.6 -9.2 -62.4" />
+              <path d="M7.8 -47 Q10.8 -51.6 10.6 -56.6 M10.4 -52.4 Q13.8 -53.6 14.8 -56.6" />
+            </g>
+            <path d="M-9.8 -36 Q-11.5 -44 -7 -48 Q-3 -51.5 1.5 -50.5 Q7 -50 9.8 -45 Q11.5 -40.5 10 -35.5 Q9.6 -33 8.2 -35.5 L6.5 -39 L-6.5 -39 L-8.2 -35.5 Q-9.4 -33 -9.8 -36Z" fill={HAIR} />
+            <path d="M-10.5 -37 Q-13.6 -35 -12.6 -31 Q-10.4 -32.6 -9.2 -35Z M10.5 -37 Q13.6 -35 12.6 -31 Q10.4 -32.6 9.2 -35Z" fill={HAIR} />
+            <circle cx="0" cy="-38.2" r="7.6" fill={C.skin} />
+            <path d="M-7.8 -39.5 Q-8.4 -46.5 -2 -48 Q3 -49.5 7.5 -44.5 Q8.5 -41.5 7.6 -39 Q6.2 -43.5 2.2 -43 Q0.4 -40.5 -0.6 -38 Q-1.8 -42.5 -4.8 -41.5 Q-6.4 -40.6 -7.8 -39.5Z" fill={HAIR} />
+            <path d="M-8.8 -47.2 Q-9.2 -55.4 -1.5 -58 Q5.5 -60.4 12.6 -56 Q7.5 -53 5.4 -48Z" fill={C.olive} />
+            <path d="M-9.6 -45.4 Q-2 -49 5.8 -47.8" stroke="#fbf8f2" strokeWidth="3.2" strokeLinecap="round" fill="none" />
+            <circle cx="13.4" cy="-56.6" r="2.9" fill="#fbf8f2" />
+            <circle cx="-6.4" cy="-34.2" r="2" fill="#f6b8c4" />
+            <circle cx="6.4" cy="-34.2" r="2" fill="#f6b8c4" />
+            <ellipse cx="-3.2" cy="-38.4" rx="2.1" ry="2.6" fill="#ec8da3" stroke={HAIR_DARK} strokeWidth="0.6" />
+            <ellipse cx="3.4" cy="-38.4" rx="2.1" ry="2.6" fill="#ec8da3" stroke={HAIR_DARK} strokeWidth="0.6" />
+            <path d="M-5.4 -40.2 Q-3.2 -42 -1 -40.2 M1.2 -40.2 Q3.4 -42 5.6 -40.2" stroke={HAIR_DARK} strokeWidth="1.1" fill="none" strokeLinecap="round" />
+            <circle cx="-3.9" cy="-39.2" r="0.8" fill="#fff" />
+            <circle cx="2.7" cy="-39.2" r="0.8" fill="#fff" />
+            <path d="M-1.9 -34 Q0.2 -31.6 2.3 -34 Q0.2 -33.4 -1.9 -34Z" fill="#a55a5a" />
             {/* 圍巾 */}
             <path d="M-8 -32 Q0 -27.5 8 -32 L8.4 -28.6 Q0 -24 -8.4 -28.6Z" fill="url(#stripe)" />
             <path d="M3.5 -28 L4.5 -18 L8 -18.6 L7 -28.5Z" fill="url(#stripe)" />

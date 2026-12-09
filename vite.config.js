@@ -102,10 +102,4 @@ function editorApi() {
 export default defineConfig({
   plugins: [react(), editorApi()],
   base: './',
-  build: {
-    rollupOptions: {
-      // 【暫時】proto-a / proto-b 是開場試做，選定後會移除
-      input: { main: 'index.html', 'proto-a': 'proto-a.html', 'proto-b': 'proto-b.html' },
-    },
-  },
 })

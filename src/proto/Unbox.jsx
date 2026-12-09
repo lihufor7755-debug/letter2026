@@ -1,6 +1,6 @@
 // 【暫時】互動拆信（試做）：點封蠟 → 信封蓋打開 → 用手指把信往上拉出來 → 摺起來的信紙 → 點一下攤開 → 一頁一頁翻
 // 畫風和開場一樣（共用 paint.jsx 的配色、格紋、紙紋；roughen.js 的手繪邊）。
-// 看完最後一頁 →「看完了，點我」→ 小驚喜（Gift.jsx）→「收下」→ 走進小屋、回禮區（Room.jsx）。
+// 看完最後一頁 →「看完了，點我」→（有通關密語的人先答對）→ 小驚喜（Gift.jsx）→「收下」→ 走進小屋、回禮區（Room.jsx）。
 // 內容是用密碼解開的那封信：有 Canva 卡片就放卡片圖，沒有就放文字信紙。
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
@@ -8,6 +8,7 @@ import { C, SnowLayer } from './paint.jsx'
 import { roughen } from './roughen.js'
 import Zoom from './Zoom.jsx'
 import Gift from './Gift.jsx'
+import EggGate from './EggGate.jsx'
 import Room from './Room.jsx'
 import { track } from '../lib/track.js'
 
@@ -274,6 +275,7 @@ function Pager({ letter, sizes, prep, onFinish }) {
 
 export default function Unbox({ letter, letterId, onReplay }) {
   const [step, setStep] = useState('seal') // seal → opening → pull → out → folded → open → gift → end
+  const [eggDone, setEggDone] = useState(false)
   const sizes = usePageSizes(letter)
   const size = sizes?.[0]
   const prep = usePrepared(letter, sizes)
@@ -415,7 +417,12 @@ export default function Unbox({ letter, letterId, onReplay }) {
       )}
       {step === 'folded' && size && prep && <FoldLetter letter={letter} size={size} prep={prep} onOpened={() => setStep('open')} />}
       {step === 'open' && sizes && prep && <Pager letter={letter} sizes={sizes} prep={prep} onFinish={() => { track(letterId, 'finished'); setStep('gift') }} />}
-      {step === 'gift' && <Gift gift={letter?.gift} onReplay={onReplay} onOpened={() => track(letterId, 'gift')} onNext={() => setStep('end')} />}
+      {step === 'gift' &&
+        (letter?.egg && !eggDone ? (
+          <EggGate letterId={letterId} egg={letter.egg} onSolved={() => setEggDone(true)} />
+        ) : (
+          <Gift gift={letter?.gift} onReplay={onReplay} onOpened={() => track(letterId, 'gift')} onNext={() => setStep('end')} />
+        ))}
       {step === 'end' && <Room letterId={letterId} onReplay={onReplay} />}
       <div className="pb-paper" />
     </div>
