@@ -47,9 +47,74 @@ function usePageSizes(letter) {
   return ratios && ratios.map(fit)
 }
 
+// 顯示用的圖：縮到螢幕實際需要的大小（不用 2000px 的原圖），摺信用的三折也預先裁成小圖。
+// 原本三折各放一份完整大圖再做 3D 翻轉，iPhone 記憶體不夠會破圖。
+function loadImg(src) {
+  return new Promise((ok, fail) => {
+    const im = new Image()
+    im.onload = () => ok(im)
+    im.onerror = fail
+    im.src = src
+  })
+}
+const toUrl = (canvas) =>
+  new Promise((ok) => canvas.toBlob((b) => ok(b ? URL.createObjectURL(b) : canvas.toDataURL('image/jpeg', 0.9)), 'image/jpeg', 0.92))
+
+async function prepare(dataUrl, size) {
+  if (dataUrl.startsWith('data:image/gif')) return null // 動圖維持原檔
+  const img = await loadImg(dataUrl)
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const W = Math.max(1, Math.min(img.naturalWidth, Math.round(size.w * dpr)))
+  const H = Math.round(W * size.ratio)
+  const base = document.createElement('canvas')
+  base.width = W
+  base.height = H
+  const g = base.getContext('2d')
+  g.fillStyle = '#fff'
+  g.fillRect(0, 0, W, H)
+  g.drawImage(img, 0, 0, W, H)
+  const out = { full: await toUrl(base), slices: {} }
+  for (const n of [2, 3]) {
+    out.slices[n] = []
+    for (let k = 0; k < n; k++) {
+      const sh = Math.round(H / n)
+      const c = document.createElement('canvas')
+      c.width = W
+      c.height = sh
+      c.getContext('2d').drawImage(base, 0, k * sh, W, sh, 0, 0, W, sh)
+      out.slices[n].push(await toUrl(c))
+    }
+  }
+  return out
+}
+
+function usePrepared(letter, sizes) {
+  const pages = letter?.pages || []
+  const [prep, setPrep] = useState(null)
+  useEffect(() => {
+    if (!sizes) return
+    if (!pages.length) return setPrep([])
+    let alive = true
+    const made = []
+    Promise.all(pages.map((p, i) => prepare(p.dataUrl, sizes[i]).catch(() => null))).then((r) => {
+      r.forEach((x) => x && made.push(x))
+      if (alive) setPrep(r)
+    })
+    return () => {
+      alive = false
+      for (const x of made) {
+        URL.revokeObjectURL(x.full)
+        Object.values(x.slices).flat().forEach((u) => URL.revokeObjectURL(u))
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [letter, !!sizes])
+  return prep
+}
+
 // 一頁的內容
-function Page({ letter, index, size }) {
-  const page = letter?.pages?.[index]?.dataUrl
+function Page({ letter, index, size, prep }) {
+  const page = prep?.[index]?.full || letter?.pages?.[index]?.dataUrl
   if (page) return <img className="ub-page" src={page} alt="" draggable="false" style={{ width: size.w, height: size.h }} />
   return (
     <div className="ub-paper" style={{ width: size.w, height: size.h }}>
@@ -68,7 +133,7 @@ const foldsFor = (size) => (size.ratio >= 1 ? 3 : 2)
 
 // 摺起來的信：最下面那折不動（三折時是中間那折），上折往下蓋、下折往上蓋。
 // 打開時下折先翻下來，再翻開上折。
-function FoldLetter({ letter, size, onOpened }) {
+function FoldLetter({ letter, size, prep, onOpened }) {
   const top = useRef()
   const bot = useRef()
   const wrap = useRef()
@@ -92,11 +157,17 @@ function FoldLetter({ letter, size, onOpened }) {
       .to({}, { duration: 0.25 })
   }
 
+  const pieces = prep?.[0]?.slices?.[n]
   const slice = (k) => (
-    <div className="fl-face fl-front">
-      <div style={{ transform: `translateY(${-k * ph}px)` }}>
-        <Page letter={letter} index={0} size={size} />
-      </div>
+    <div className={'fl-face fl-front' + (pieces ? '' : ' fl-clip')}>
+      {pieces ? (
+        <img className="fl-img" src={pieces[k]} alt="" draggable="false" style={{ width: size.w, height: ph }} />
+      ) : (
+        // 動圖、文字信：沿用整張圖往上平移
+        <div style={{ transform: `translateY(${-k * ph}px)` }}>
+          <Page letter={letter} index={0} size={size} prep={prep} />
+        </div>
+      )}
     </div>
   )
 
@@ -150,7 +221,7 @@ async function saveImage(dataUrl, name) {
 }
 
 // 攤開之後：一次看一頁，有下一頁就按「下一頁」翻過去（不用捲動）；最後一頁出現「看完了，點我」
-function Pager({ letter, sizes, onFinish }) {
+function Pager({ letter, sizes, prep, onFinish }) {
   const [i, setI] = useState(0)
   const [zoom, setZoom] = useState(false)
   const card = useRef()
@@ -174,7 +245,7 @@ function Pager({ letter, sizes, onFinish }) {
     <div className="ub-open">
       <div className="ub-stage">
         <div ref={card} className={i === 0 ? 'ub-creased ub-creased-' + foldsFor(sizes[0]) : ''}>
-          <Page letter={letter} index={i} size={size} />
+          <Page letter={letter} index={i} size={size} prep={prep} />
         </div>
       </div>
       {count > 1 && (
@@ -202,6 +273,7 @@ export default function Unbox({ letter, letterId, onReplay }) {
   const [step, setStep] = useState('seal') // seal → opening → pull → out → folded → open → gift → end
   const sizes = usePageSizes(letter)
   const size = sizes?.[0]
+  const prep = usePrepared(letter, sizes)
   const svgRef = useRef()
   const flapFront = useRef()
   const flapBack = useRef()
@@ -338,8 +410,8 @@ export default function Unbox({ letter, letterId, onReplay }) {
           {hint && <p className="ub-hint">{hint}</p>}
         </>
       )}
-      {step === 'folded' && size && <FoldLetter letter={letter} size={size} onOpened={() => setStep('open')} />}
-      {step === 'open' && sizes && <Pager letter={letter} sizes={sizes} onFinish={() => setStep('gift')} />}
+      {step === 'folded' && size && prep && <FoldLetter letter={letter} size={size} prep={prep} onOpened={() => setStep('open')} />}
+      {step === 'open' && sizes && prep && <Pager letter={letter} sizes={sizes} prep={prep} onFinish={() => setStep('gift')} />}
       {step === 'gift' && <Gift gift={letter?.gift} onReplay={onReplay} onNext={() => setStep('end')} />}
       {step === 'end' && <Room letterId={letterId} onReplay={onReplay} />}
       <div className="pb-paper" />
