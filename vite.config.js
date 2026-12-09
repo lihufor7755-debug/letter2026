@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import { readFile, writeFile, readdir, copyFile, rename } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { spawn } from 'node:child_process'
 
 const FRIENDS = resolve(import.meta.dirname, 'friends.local.json')
 const BACKUP = resolve(import.meta.dirname, 'friends.backup.local.json')
@@ -12,6 +13,7 @@ const STICKERS = resolve(import.meta.dirname, 'public/stickers')
 //   GET  /api/friends         讀 friends.local.json
 //   PUT  /api/friends         存 friends.local.json（存之前先備份成 friends.backup.local.json）
 //   GET  /api/stickers        列出 public/stickers/ 裡的圖片（新增檔案會自動出現）
+//   POST /api/build           執行加密（等於 npm run build:letters），回傳輸出文字和安全檢查結果
 function editorApi() {
   return {
     name: 'editor-api',
@@ -37,6 +39,23 @@ function editorApi() {
             await writeFile(FRIENDS + '.tmp', JSON.stringify(friends, null, 2) + '\n')
             await rename(FRIENDS + '.tmp', FRIENDS)
             return send(200, { ok: true })
+          }
+          if (req.url === '/api/build' && req.method === 'POST') {
+            const out = await new Promise((done) => {
+              const child = spawn(process.execPath, ['scripts/build-letters.mjs'], { cwd: import.meta.dirname })
+              let text = ''
+              child.stdout.on('data', (d) => (text += d))
+              child.stderr.on('data', (d) => (text += d))
+              child.on('close', (code) => done({ ok: code === 0, output: text }))
+            })
+            // 推上網之前的安全檢查：這些檔案一定要被 .gitignore 擋住，不能被推上去
+            let ignore = ''
+            try { ignore = await readFile(resolve(import.meta.dirname, '.gitignore'), 'utf8') } catch { /* 沒有就當作沒擋 */ }
+            const must = ['friends.local.json', '*.local.json', '*.local.tsv']
+            const missing = must.filter((m) => !ignore.split(/\r?\n/).includes(m))
+            let letters = 0
+            try { letters = (await readdir(resolve(import.meta.dirname, 'public/letters'))).filter((f) => f.endsWith('.json')).length } catch { /* 略過 */ }
+            return send(200, { ...out, output: out.output.replace(/\u001b\[[0-9;]*m/g, ''), check: { missing, letters } })
           }
           if (req.url === '/api/stickers') {
             // 子資料夾＝分類；catalog.json 提供中文名稱；你自己丟進來的檔案用檔名當名稱

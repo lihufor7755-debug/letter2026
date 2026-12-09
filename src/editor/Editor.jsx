@@ -68,6 +68,7 @@ export default function Editor() {
   const [stickers, setStickers] = useState([])
   const [selected, setSelected] = useState(null)
   const [preview, setPreview] = useState(false)
+  const [build, setBuild] = useState(null) // null | { busy } | { ok, output, check }
   const [cropping, setCropping] = useState(null) // { kind: 'photo'|'sticker', src }
   const [cat, setCat] = useState('festive')
   const [query, setQuery] = useState('')
@@ -93,21 +94,36 @@ export default function Editor() {
   }
 
   const save = useCallback(async () => {
-    if (!friends) return
+    if (!friends) return false
     const names = friends.map((f) => f.name.trim())
-    if (names.some((n) => !n)) return setSaveMsg('⚠ 有朋友還沒填名字')
+    if (names.some((n) => !n)) return setSaveMsg('⚠ 有朋友還沒填名字'), false
     const empty = friends.find((f) => !f.pages?.length && !f.letter?.trim())
-    if (empty) return setSaveMsg(`⚠「${empty.name}」還沒有卡片圖或信件內容`)
+    if (empty) return setSaveMsg(`⚠「${empty.name}」還沒有卡片圖或信件內容`), false
     setSaveMsg('儲存中…')
     const res = await fetch('/api/friends', { method: 'PUT', body: JSON.stringify(friends) })
     if (res.ok) {
       setDirty(false)
       setFileExists(true)
       setSaveMsg('✅ 已儲存到 friends.local.json')
-    } else {
-      setSaveMsg('❌ 儲存失敗：' + ((await res.json()).error || res.status))
+      return true
     }
+    setSaveMsg('❌ 儲存失敗：' + ((await res.json()).error || res.status))
+    return false
   }, [friends])
+
+  // 存檔 → 加密 → 重新讀回檔案（加密會幫沒有密碼的朋友產生密碼，要顯示出來）
+  async function saveAndBuild() {
+    setBuild({ busy: true })
+    if (!(await save())) return setBuild(null)
+    try {
+      const r = await (await fetch('/api/build', { method: 'POST' })).json()
+      const d = await (await fetch('/api/friends')).json()
+      setFriends(d.friends)
+      setBuild(r)
+    } catch (e) {
+      setBuild({ ok: false, output: String(e), check: { missing: [], letters: 0 } })
+    }
+  }
 
   useEffect(() => {
     const onKey = (e) => {
@@ -246,7 +262,33 @@ export default function Editor() {
         <button type="button" className="btn primary" onClick={save} disabled={!dirty}>
           儲存（Ctrl+S）
         </button>
+        <button type="button" className="btn primary" onClick={saveAndBuild} disabled={!!build?.busy}>
+          {build?.busy ? '加密中…' : '存檔並加密'}
+        </button>
       </header>
+
+      {build && !build.busy && (
+        <div className="ed-modal" onClick={() => setBuild(null)}>
+          <div className="ed-modal-box" onClick={(e) => e.stopPropagation()}>
+            <h2>{build.ok ? '✅ 加密完成' : '❌ 加密沒有成功'}</h2>
+            <pre className="ed-out">{build.output}</pre>
+            {build.ok && (
+              <>
+                <ul className="ed-check">
+                  <li className={build.check.missing.length ? 'bad' : 'good'}>
+                    {build.check.missing.length
+                      ? `⚠ .gitignore 少了：${build.check.missing.join('、')}。先不要推上去，請告訴我。`
+                      : '✔ 密碼表、原始圖片（friends.local.json、*.local.tsv）已被擋住，不會被推上網'}
+                  </li>
+                  <li className="good">✔ 加密檔共 {build.check.letters} 封，在 public/letters/（這些才會上網）</li>
+                </ul>
+                <p className="muted">下一步：打開 GitHub Desktop，左邊會列出變動的檔案，確認只有 <b>public/letters</b> 裡的加密檔，按 Commit，再按 Push origin。約 1 分鐘後網站更新。</p>
+              </>
+            )}
+            <button type="button" className="btn primary" onClick={() => setBuild(null)}>關閉</button>
+          </div>
+        </div>
+      )}
 
       <aside className="ed-list">
         {friends.map((f, i) => (

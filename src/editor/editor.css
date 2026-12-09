@@ -81,3 +81,12 @@ body { background: #f4efe8; }
 .ed-fallback[open] { display: flex; }
 .ed-fallback summary { cursor: pointer; font-size: 0.95rem; }
 .ed-fallback > * + * { margin-top: 12px; }
+
+/* 存檔並加密的結果視窗 */
+.ed-modal { position: fixed; inset: 0; z-index: 100; background: rgba(20, 15, 25, 0.55); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.ed-modal-box { background: #fff; border-radius: 12px; padding: 22px 24px; max-width: 760px; width: 100%; max-height: 88vh; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
+.ed-modal-box h2 { margin: 0; }
+.ed-out { margin: 0; padding: 12px; background: #1d1a22; color: #e8e2d0; border-radius: 8px; font: 13px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-x: auto; }
+.ed-check { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.ed-check .good { color: #2f6b3a; }
+.ed-check .bad { color: #b8393a; font-weight: bold; }
