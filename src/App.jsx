@@ -2,6 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { deriveFromPassword, decryptJson, PASSWORD_PATTERN } from './lib/letterCrypto.js'
 import Letter from './Letter.jsx'
 import { track } from './lib/track.js'
+import * as music from './lib/music.js'
+import MusicButton from './MusicButton.jsx'
 
 // 開場動畫（含 GSAP）延後載入，讓密碼頁開得快
 const loadOpening = () => import('./Opening.jsx')
@@ -32,6 +34,7 @@ export default function App() {
     const onPop = () => {
       setLetter(null)
       setOpening(false)
+      music.stop()
       delete document.documentElement.dataset.palette
       setPassword('')
       setStatus('idle')
@@ -51,6 +54,7 @@ export default function App() {
 
   function unlock(e) {
     e.preventDefault()
+    music.unlock() // 必須在點擊當下：iPhone 才肯出聲
     unlockWith(password.trim())
   }
 
@@ -91,6 +95,7 @@ export default function App() {
       history.pushState({ letter: true }, '')
       window.scrollTo(0, 0)
       track(id, 'opened')
+      music.start()
     } catch (err) {
       console.error(err)
       setStatus('error')
@@ -100,6 +105,7 @@ export default function App() {
   if (letter)
     return (
       <>
+        <MusicButton />
         <Letter
           letter={letter}
           onBack={() => history.back()}
