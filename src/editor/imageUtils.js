@@ -48,7 +48,7 @@ export async function cardFileToDataUrl(file, maxSide = 2000) {
 }
 
 /**
- * 小禮物（透明背景 PNG）：縮到最長邊 maxSide，保留透明（WebP 有 alpha）。
+ * 小禮物：縮到最長邊 maxSide。PNG／WebP 的透明背景會保留（WebP 有 alpha）；JPG 沒有透明，會是方形的。
  */
 export async function giftFileToDataUrl(file, maxSide = 700) {
   const raw = await readFileAsDataUrl(file)

@@ -367,7 +367,7 @@ export default function Editor() {
           </fieldset>
 
           <fieldset>
-            <legend>小禮物（透明背景 PNG，看完卡片後從禮物盒彈出來）</legend>
+            <legend>小禮物（看完卡片後從禮物盒彈出來。PNG／WebP 可去背；JPG 會是方形的）</legend>
             {friend.gift?.dataUrl && (
               <div className="ed-row ed-page">
                 <img className="ed-page-thumb" src={friend.gift.dataUrl} alt="" style={{ background: '#ddd' }} />
@@ -377,7 +377,7 @@ export default function Editor() {
             )}
             <label className="btn primary">
               {friend.gift?.dataUrl ? '換一個小禮物' : '＋ 上傳小禮物'}
-              <input type="file" accept="image/png,image/webp,image/gif" hidden onChange={setGift} />
+              <input type="file" accept="image/png,image/webp,image/gif,image/jpeg" hidden onChange={setGift} />
             </label>
           </fieldset>
 

@@ -210,7 +210,7 @@ body { font-family: 'Huninn', system-ui, sans-serif; color: #fff8ec; -webkit-tap
 .gf-box-live { cursor: pointer; }
 .gf-box svg { width: 100%; height: 100%; overflow: visible; }
 .gf-item { position: absolute; left: 50%; top: 20%; width: 78%; margin-left: -39%; z-index: 2; pointer-events: none; }
-.gf-item img, .gf-item svg { width: 100%; display: block; filter: drop-shadow(0 6px 14px rgba(5, 10, 30, 0.45)); }
+.gf-item img, .gf-item svg { width: 100%; display: block; border-radius: 6px; filter: drop-shadow(0 6px 14px rgba(5, 10, 30, 0.45)); }
 .gf-after { display: flex; flex-direction: column; align-items: center; gap: 14px; z-index: 6; margin-top: 70px; text-align: center; padding: 0 24px; }
 .gf-got { margin: 0; color: #f4ecdc; font-family: 'LXGW WenKai TC', serif; font-size: 20px; }
 .gf-btn { background: #f4ecdc; color: #2b2230; font-size: 16px; padding: 10px 30px; }
