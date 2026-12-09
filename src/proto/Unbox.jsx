@@ -1,6 +1,6 @@
 // 【暫時】互動拆信（試做）：點封蠟 → 信封蓋打開 → 用手指把信往上拉出來 → 摺起來的信紙 → 點一下攤開 → 一頁一頁翻
 // 畫風和開場一樣（共用 paint.jsx 的配色、格紋、紙紋；roughen.js 的手繪邊）。
-// 看完最後一頁 →「看完了，點我」→ 小驚喜（Gift.jsx）。
+// 看完最後一頁 →「看完了，點我」→ 小驚喜（Gift.jsx）→「收下」→ 走進小屋、回禮區（Room.jsx）。
 // 內容是用密碼解開的那封信：有 Canva 卡片就放卡片圖，沒有就放文字信紙。
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
@@ -8,6 +8,7 @@ import { C, SnowLayer } from './paint.jsx'
 import { roughen } from './roughen.js'
 import Zoom from './Zoom.jsx'
 import Gift from './Gift.jsx'
+import Room from './Room.jsx'
 
 // 信封座標（viewBox 0 0 300 420）
 const ENV = { x: 20, y: 230, w: 260, h: 170 }
@@ -197,7 +198,7 @@ function Pager({ letter, sizes, onFinish }) {
   )
 }
 
-export default function Unbox({ letter, onReplay }) {
+export default function Unbox({ letter, letterId, onReplay }) {
   const [step, setStep] = useState('seal') // seal → opening → pull → out → folded → open → gift → end
   const sizes = usePageSizes(letter)
   const size = sizes?.[0]
@@ -340,12 +341,7 @@ export default function Unbox({ letter, onReplay }) {
       {step === 'folded' && size && <FoldLetter letter={letter} size={size} onOpened={() => setStep('open')} />}
       {step === 'open' && sizes && <Pager letter={letter} sizes={sizes} onFinish={() => setStep('gift')} />}
       {step === 'gift' && <Gift gift={letter?.gift} onReplay={onReplay} onNext={() => setStep('end')} />}
-      {step === 'end' && (
-        <div className="gf-after">
-          <p className="gf-got">（這裡之後接：回到小屋、走進房間、回禮區）</p>
-          <button type="button" className="ub-replay" onClick={onReplay}>↻ 再看一次開場</button>
-        </div>
-      )}
+      {step === 'end' && <Room letterId={letterId} onReplay={onReplay} />}
       <div className="pb-paper" />
     </div>
   )

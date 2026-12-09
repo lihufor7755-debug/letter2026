@@ -6,11 +6,18 @@
  * 分頁：
  *   名單：A 欄信件 ID、B 欄名字（你從 信件名單.local.tsv 貼進來），C～E 欄自動計算
  *   紀錄：每次開信／回報寫一列（時間、信件 ID、事件）
+ *   回禮：朋友放進「回禮區」的塗鴉／卡片（公開）。想隱藏哪一筆，把「顯示」欄改成 FALSE 就好
+ *   悄悄話：朋友寫給你的話（只有你看得到）
+ *
+ * 回禮的圖片會存進你的 Google 雲端硬碟「年末信回禮」資料夾（設成知道連結的人可檢視），所以第一次要授權雲端硬碟。
  */
 
 var LIST = '名單';
 var LOG = '紀錄';
-var EVENTS = ['opened', 'received'];
+var WALL = '回禮';
+var WHISPER = '悄悄話';
+var FOLDER = '年末信回禮';
+var EVENTS = ['opened', 'received', 'wall', 'whisper'];
 
 /** 第一次使用時手動執行一次：建立兩個分頁、標題列和自動計算的公式 */
 function setup() {
@@ -39,6 +46,14 @@ function setup() {
   ]);
   list.setColumnWidth(1, 140);
 
+  var wall = ss.getSheetByName(WALL) || ss.insertSheet(WALL);
+  wall.getRange('A1:F1').setValues([['時間', '信件 ID', '暱稱', '想說的話', '圖片（JSON）', '顯示']]).setFontWeight('bold');
+  wall.setFrozenRows(1);
+  var whisper = ss.getSheetByName(WHISPER) || ss.insertSheet(WHISPER);
+  whisper.getRange('A1:D1').setValues([['時間', '信件 ID', '名字', '悄悄話']]).setFontWeight('bold');
+  whisper.setFrozenRows(1);
+  getFolder(); // 順便建立雲端硬碟資料夾並請你授權
+
   var sheet1 = ss.getSheetByName('工作表1') || ss.getSheetByName('Sheet1');
   if (sheet1 && sheet1.getLastRow() === 0 && ss.getSheets().length > 2) ss.deleteSheet(sheet1);
 }
@@ -59,15 +74,73 @@ function doPost(e) {
     var known = ids.some(function (row) { return String(row[0]).trim() === id; });
     if (!known) return reply('ignored');
 
-    SpreadsheetApp.getActiveSpreadsheet().getSheetByName(LOG).appendRow([new Date(), id, event]);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (event === 'wall') return saveWall(ss, id, data);
+    if (event === 'whisper') return saveWhisper(ss, id, data, list);
+    ss.getSheetByName(LOG).appendRow([new Date(), id, event]);
     return reply('ok');
   } catch (err) {
     return reply('error');
   }
 }
 
-/** 用瀏覽器直接打開網址時顯示（確認部署成功用） */
-function doGet() {
+/** 回禮區：存圖片到雲端硬碟，寫一列到「回禮」分頁 */
+function saveWall(ss, id, data) {
+  var items = (data.items || []).slice(0, 8);
+  if (!items.length) return reply('ignored');
+  var saved = [];
+  items.forEach(function (it, i) {
+    var m = /^data:(image\/(?:webp|png|jpeg|gif));base64,([A-Za-z0-9+\/=]+)$/.exec(String(it.dataUrl || ''));
+    if (!m || m[2].length > 4000000) return; // 格式不對或太大（約 3 MB）就略過
+    var ext = m[1].split('/')[1];
+    var blob = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], id.slice(0, 8) + '-' + Date.now() + '-' + i + '.' + ext);
+    var file = getFolder().createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    saved.push({ kind: it.kind === 'card' ? 'card' : 'doodle', url: 'https://lh3.googleusercontent.com/d/' + file.getId() });
+  });
+  if (!saved.length) return reply('ignored');
+  ss.getSheetByName(WALL).appendRow([new Date(), id, clip(data.nick, 20), clip(data.text, 300), JSON.stringify(saved), true]);
+  return reply('ok');
+}
+
+/** 悄悄話：連同名字寫進「悄悄話」分頁 */
+function saveWhisper(ss, id, data, list) {
+  var text = clip(data.text, 1000);
+  if (!text) return reply('ignored');
+  var rows = list.getRange(2, 1, list.getLastRow() - 1, 2).getValues();
+  var name = '';
+  rows.forEach(function (r) { if (String(r[0]).trim() === id) name = r[1]; });
+  ss.getSheetByName(WHISPER).appendRow([new Date(), id, name, text]);
+  return reply('ok');
+}
+
+/** 試算表不要把「=開頭」的字當公式執行（防公式注入），並限制長度 */
+function clip(v, n) {
+  var t = String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+  return /^[=+\-@]/.test(t) ? "'" + t : t;
+}
+
+function getFolder() {
+  var it = DriveApp.getFoldersByName(FOLDER);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER);
+}
+
+/** 網址後面加 ?action=wall：回傳回禮區（不含信件 ID）。直接打開網址則顯示運作中 */
+function doGet(e) {
+  if (e && e.parameter && e.parameter.action === 'wall') {
+    var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(WALL);
+    var out = [];
+    if (sh && sh.getLastRow() > 1) {
+      sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().forEach(function (r) {
+        if (r[5] === false || String(r[5]).toUpperCase() === 'FALSE') return;
+        var items = [];
+        try { items = JSON.parse(r[4]); } catch (err) {}
+        out.push({ time: new Date(r[0]).getTime(), nick: r[2], text: r[3], items: items });
+      });
+    }
+    out.sort(function (a, b) { return b.time - a.time; });
+    return ContentService.createTextOutput(JSON.stringify(out.slice(0, 200))).setMimeType(ContentService.MimeType.JSON);
+  }
   return reply('追蹤服務運作中');
 }
 

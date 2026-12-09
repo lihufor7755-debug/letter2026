@@ -1,0 +1,60 @@
+// 回禮區（公開塗鴉／卡片）與悄悄話（只給你）的資料層。
+//   · 正式：存在 Google Apps Script（apps-script/Code.gs 的 wall、whisper），tracking-config.json 的 "wall" 設成 true
+//   · 示範（預設）：只存在這支手機的 localStorage，並放幾筆假資料，用來測畫面
+// 【注意】回禮區的內容是公開的、不加密；只有名單裡的信件 ID 才寫得進去。
+import config from '../tracking-config.json'
+
+const DEMO_KEY = 'letter2026.wall.demo'
+export const wallIsLive = !!config.wall && !!config.endpoint
+
+const svg = (body, bg = '#f4ecdc') =>
+  'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><rect width="300" height="300" fill="${bg}"/>${body}</svg>`)
+
+const SEED = [
+  { nick: '小雪', text: '今年也謝謝你！', time: 1, items: [{ kind: 'doodle', url: svg('<path d="M150 50 L175 130 L260 135 L192 185 L215 265 L150 218 L85 265 L108 185 L40 135 L125 130Z" fill="#e3aa3e" stroke="#2b2230" stroke-width="6" stroke-linejoin="round"/>') }] },
+  { nick: '阿豪', text: '', time: 2, items: [{ kind: 'doodle', url: svg('<path d="M150 40 L95 130 H125 L75 210 H225 L175 130 H205Z" fill="#55683c" stroke="#2b2230" stroke-width="6" stroke-linejoin="round"/><rect x="138" y="210" width="24" height="40" fill="#6a3826"/><circle cx="130" cy="150" r="9" fill="#b8393a"/><circle cx="172" cy="185" r="9" fill="#e3aa3e"/>', '#cfe0ff') }] },
+  { nick: '米米', text: '畫了一張卡片給你', time: 3, items: [{ kind: 'card', url: svg('<rect x="24" y="24" width="252" height="252" fill="none" stroke="#b8393a" stroke-width="8" stroke-dasharray="14 8"/><text x="150" y="165" font-size="48" text-anchor="middle" fill="#2b2230" font-family="serif">Merry</text>', '#fff6e6') }] },
+]
+
+const readDemo = () => {
+  try { return JSON.parse(localStorage.getItem(DEMO_KEY) || '[]') } catch { return [] }
+}
+
+/** 回禮區所有人的回禮，新的在前 */
+export async function listGifts() {
+  if (!wallIsLive) return [...readDemo(), ...SEED].sort((a, b) => b.time - a.time)
+  try {
+    const res = await fetch(`${config.endpoint}?action=wall`, { cache: 'no-store' })
+    const data = await res.json()
+    return Array.isArray(data) ? data : []
+  } catch {
+    return []
+  }
+}
+
+async function postJson(body) {
+  // text/plain + no-cors：不觸發 CORS 預檢，Apps Script 照樣收得到（看不到回應內容）
+  await fetch(config.endpoint, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body),
+  })
+}
+
+/** 送出回禮：items = [{ kind: 'doodle' | 'card', dataUrl }]，nick = 朋友自己填的暱稱 */
+export async function postGift({ id, nick, text, items }) {
+  if (!wallIsLive) {
+    const mine = readDemo()
+    mine.push({ nick, text, time: Date.now(), items: items.map((i) => ({ kind: i.kind, url: i.dataUrl })) })
+    localStorage.setItem(DEMO_KEY, JSON.stringify(mine))
+    return
+  }
+  await postJson({ id, event: 'wall', nick, text, items })
+}
+
+/** 悄悄話：只有你（試算表的擁有者）看得到 */
+export async function sendWhisper({ id, text }) {
+  if (!wallIsLive) return
+  await postJson({ id, event: 'whisper', text })
+}

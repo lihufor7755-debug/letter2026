@@ -303,7 +303,7 @@ async function openLetter(pw) {
     if (!res.ok) return { result: 'error' }
     let file
     try { file = await res.json() } catch { return { result: 'wrong' } }
-    return { result: 'ok', letter: await decryptJson(key, file) }
+    return { result: 'ok', id, letter: await decryptJson(key, file) }
   } catch {
     return { result: 'error' }
   }
@@ -313,6 +313,7 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
   // intro（開場動畫）→ lock（停在信箱等密碼）→ opening（開鎖、信飛出來）→ unbox（互動拆信）
   const [phase, setPhase] = useState('intro')
   const [letter, setLetter] = useState(null)
+  const [letterId, setLetterId] = useState('')
   const layers = useRef([])
   const fadeRef = useRef()
   const doorRef = useRef()
@@ -396,9 +397,10 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
   }, [phase, onIntroEnd])
 
   async function unlock(pw) {
-    const { result, letter } = await openLetter(pw)
+    const { result, letter, id } = await openLetter(pw)
     if (result !== 'ok') return result
     setLetter(letter)
+    setLetterId(id)
     setPhase('opening')
     tlRef.current?.play()
     return 'ok'
@@ -431,7 +433,7 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
           <div ref={fadeRef} className="proto-fade" />
         </>
       ) : (
-        <Unbox letter={letter} onReplay={onReplay} />
+        <Unbox letter={letter} letterId={letterId} onReplay={onReplay} />
       )}
     </div>
   )
