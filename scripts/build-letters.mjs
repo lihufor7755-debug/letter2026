@@ -81,12 +81,18 @@ for (const f of friends) {
     date: f.date || '',
     decorations: f.decorations || [],
   }
+  // 照片框與上傳的貼紙圖片：以 data URL 放進加密檔（只放有用到的圖片）
+  if (f.photo) payload.photo = f.photo
+  const used = new Set(payload.decorations.map((d) => d.src).filter((src) => src?.startsWith('upload:')).map((src) => src.slice(7)))
+  const images = (f.uploadedImages || []).filter((im) => used.has(im.id))
+  if (images.length) payload.uploadedImages = images
   if (f.passphrase) {
     payload.egg = await encryptJson(await deriveEggKey(f.passphrase, id), { text: f.eggContent })
   }
-  writeFileSync(resolve(outDir, `${id}.json`), JSON.stringify(await encryptJson(key, payload)) + '\n')
+  const fileText = JSON.stringify(await encryptJson(key, payload)) + '\n'
+  writeFileSync(resolve(outDir, `${id}.json`), fileText)
   ids.push([id, f.name])
-  rows.push({ 名字: f.name, 密碼: f.password, 彩蛋: f.passphrase ? '有' : '—', 信件ID: id.slice(0, 12) + '…' })
+  rows.push({ 名字: f.name, 密碼: f.password, 彩蛋: f.passphrase ? '有' : '—', 大小: `${Math.ceil(fileText.length / 1024)} KB`, 信件ID: id.slice(0, 12) + '…' })
 }
 console.table(rows)
 
