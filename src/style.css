@@ -100,9 +100,13 @@ body { margin: 0; min-height: 100dvh; overflow-x: clip; }
 .card-date { font-size: calc(13 * var(--u)); opacity: 0.7; margin-top: calc(4 * var(--u)); }
 .card-deco { position: absolute; object-fit: contain; pointer-events: none; user-select: none; }
 
+/* ── Canva 卡片圖 ───────────────────────── */
+.card-pages { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 16px; }
+.card-page { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.12); }
+
 /* ── 通關密語彩蛋 ─────────────────────── */
 .egg {
-  width: 100%; max-width: 480px; text-align: center; padding: 20px;
+  width: 100%; max-width: 560px; text-align: center; padding: 20px;
   border: 2px dashed color-mix(in srgb, var(--on-bg) 30%, transparent); border-radius: 12px;
 }
 .egg-label { margin: 0; font-size: 1.05rem; }

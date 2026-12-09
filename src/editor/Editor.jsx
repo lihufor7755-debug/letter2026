@@ -2,7 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import Card, { CARD_UNITS, resolveSrc } from '../Card.jsx'
 import DecorationLayer, { constrain } from './DecorationLayer.jsx'
 import ImageCropper from './ImageCropper.jsx'
-import { readFileAsDataUrl } from './imageUtils.js'
+import { readFileAsDataUrl, cardFileToDataUrl } from './imageUtils.js'
+import CardPages from '../CardPages.jsx'
 
 // 本機信件編輯器：寫信、設通關密語、放照片、拖曳貼紙，存回 friends.local.json。
 // 只在你電腦上執行（npm run editor），不會出現在公開網站。
@@ -30,6 +31,7 @@ const blankFriend = (prev) => ({
   signature: prev?.signature || '',
   date: prev?.date || '',
   photo: '',
+  pages: [],
   decorations: [],
   uploadedImages: [],
 })
@@ -94,6 +96,8 @@ export default function Editor() {
     if (!friends) return
     const names = friends.map((f) => f.name.trim())
     if (names.some((n) => !n)) return setSaveMsg('⚠ 有朋友還沒填名字')
+    const empty = friends.find((f) => !f.pages?.length && !f.letter?.trim())
+    if (empty) return setSaveMsg(`⚠「${empty.name}」還沒有卡片圖或信件內容`)
     setSaveMsg('儲存中…')
     const res = await fetch('/api/friends', { method: 'PUT', body: JSON.stringify(friends) })
     if (res.ok) {
@@ -199,6 +203,25 @@ export default function Editor() {
     im.src = dataUrl
   }
 
+  // ── Canva 卡片圖 ──
+  const [pageMsg, setPageMsg] = useState('')
+  async function addPages(e) {
+    const files = [...(e.target.files || [])].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+    e.target.value = ''
+    if (!files.length) return
+    setPageMsg(`處理中…（${files.length} 張）`)
+    const added = []
+    for (const file of files) added.push({ dataUrl: await cardFileToDataUrl(file) })
+    update({ pages: [...(friend.pages || []), ...added] })
+    setPageMsg('')
+  }
+  function movePage(i, d) {
+    const pages = [...friend.pages]
+    ;[pages[i], pages[i + d]] = [pages[i + d], pages[i]]
+    update({ pages })
+  }
+  const kb = (dataUrl) => Math.round((dataUrl.length * 3) / 4 / 1024)
+
   function removeUpload(id) {
     update({
       uploadedImages: friend.uploadedImages.filter((im) => im.id !== id),
@@ -244,6 +267,27 @@ export default function Editor() {
       {friend && (
         <section className="ed-form">
           <label>收信人名字<input value={friend.name} onChange={(e) => update({ name: e.target.value })} /></label>
+
+          <fieldset>
+            <legend>卡片圖（Canva 匯出的 PNG／JPG／GIF）</legend>
+            {(friend.pages || []).map((p, i) => (
+              <div key={i} className="ed-row ed-page">
+                <img className="ed-page-thumb" src={p.dataUrl} alt="" />
+                <span className="muted">第 {i + 1} 頁・{kb(p.dataUrl)} KB</span>
+                <button type="button" className="btn" disabled={i === 0} onClick={() => movePage(i, -1)} aria-label="往前移">↑</button>
+                <button type="button" className="btn" disabled={i === friend.pages.length - 1} onClick={() => movePage(i, 1)} aria-label="往後移">↓</button>
+                <button type="button" className="btn danger" onClick={() => update({ pages: friend.pages.filter((_, j) => j !== i) })}>刪除</button>
+              </div>
+            ))}
+            <label className="btn primary">
+              ＋ 上傳卡片圖（可一次選多張，依檔名排序）
+              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden onChange={addPages} />
+            </label>
+            {pageMsg && <p className="muted">{pageMsg}</p>}
+          </fieldset>
+
+          <details className="ed-fallback" open={!(friend.pages || []).length}>
+            <summary>不用 Canva 時：在這裡打字、放照片、排貼紙</summary>
           <label>
             信件內容
             <textarea rows={12} value={friend.letter} onChange={(e) => update({ letter: e.target.value })} />
@@ -265,6 +309,7 @@ export default function Editor() {
               <label className="btn">上傳照片<input type="file" accept="image/*" hidden onChange={(e) => pickFile(e, 'photo')} /></label>
             )}
           </fieldset>
+          </details>
 
           <fieldset>
             <legend>通關密語彩蛋（可留空）</legend>
@@ -278,7 +323,7 @@ export default function Editor() {
                 <textarea rows={2} value={friend.eggContent || ''} onChange={(e) => update({ eggContent: e.target.value })} />
               </label>
             )}
-            <p className="muted">比對時會忽略頭尾空白、全形半形、英文大小寫。</p>
+            <p className="muted">比對時會忽略所有空白、全形半形、英文大小寫。</p>
           </fieldset>
 
           <fieldset>
@@ -303,7 +348,14 @@ export default function Editor() {
         </section>
       )}
 
-      {friend && (
+      {friend && !!friend.pages?.length && (
+        <section className="ed-preview">
+          <p className="muted">朋友拆信後看到的樣子</p>
+          <CardPages pages={friend.pages} name={friend.name} />
+        </section>
+      )}
+
+      {friend && !friend.pages?.length && (
         <section className="ed-preview">
           <div className="ed-tabs">
             <button type="button" className={'btn' + (!preview ? ' primary' : '')} onClick={() => setPreview(false)}>✋ 排貼紙</button>

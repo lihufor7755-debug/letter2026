@@ -24,3 +24,25 @@ export function cropToDataUrl(img, percentCrop, maxSide) {
   // 不支援 WebP 的瀏覽器會回傳 PNG（很大），改用 JPEG
   return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.85)
 }
+
+/**
+ * Canva 匯出的卡片圖：不裁切，只縮到最長邊 maxSide、轉 WebP（品質 0.88，文字才清楚）。
+ * GIF 保留原檔（才會動）。
+ */
+export async function cardFileToDataUrl(file, maxSide = 2000) {
+  const raw = await readFileAsDataUrl(file)
+  if (file.type === 'image/gif') return raw
+  const img = await new Promise((ok, fail) => {
+    const im = new Image()
+    im.onload = () => ok(im)
+    im.onerror = fail
+    im.src = raw
+  })
+  const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(img.naturalWidth * scale)
+  canvas.height = Math.round(img.naturalHeight * scale)
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+  const webp = canvas.toDataURL('image/webp', 0.88)
+  return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.9)
+}

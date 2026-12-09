@@ -75,3 +75,9 @@ body { background: #f4efe8; }
 .ed-cat { border: 1px solid #e2d6c6; background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 0.9rem; cursor: pointer; color: inherit; }
 .ed-cat.active { border-color: var(--accent); background: #fff4ef; }
 .ed-library { max-height: 420px; overflow-y: auto; padding: 2px; }
+.ed-page { gap: 8px; }
+.ed-page-thumb { width: 56px; height: 72px; object-fit: cover; border-radius: 4px; border: 1px solid #e2d6c6; background: #fff; }
+.ed-fallback { border: 1px dashed #d8c9b6; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 14px; }
+.ed-fallback[open] { display: flex; }
+.ed-fallback summary { cursor: pointer; font-size: 0.95rem; }
+.ed-fallback > * + * { margin-top: 12px; }

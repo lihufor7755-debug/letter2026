@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { track } from './lib/track.js'
 import Egg from './Egg.jsx'
 import Card from './Card.jsx'
+import CardPages from './CardPages.jsx'
 
 export default function Letter({ letter, onBack, remembered, onForget }) {
   const [receipt, setReceipt] = useState('idle') // idle | sending | sent | failed
@@ -14,7 +15,7 @@ export default function Letter({ letter, onBack, remembered, onForget }) {
   return (
     <main className="letter-wrap">
       <button type="button" className="back" onClick={onBack}>← 返回</button>
-      <Card letter={letter} />
+      {letter.pages?.length ? <CardPages pages={letter.pages} name={letter.name} /> : <Card letter={letter} />}
       {letter.egg && <Egg letterId={letter.id} egg={letter.egg} />}
       <div className="receipt">
         {receipt === 'sent' ? (

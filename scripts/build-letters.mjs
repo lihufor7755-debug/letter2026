@@ -45,7 +45,7 @@ const seen = new Set()
 friends.forEach((f, i) => {
   const label = f.name ? `「${f.name}」` : `第 ${i + 1} 筆`
   if (!f.name) fail(`${label}沒有填 name（收信人名字）。`)
-  if (!f.letter) fail(`${label}沒有填 letter（信件內容）。`)
+  if (!f.letter && !f.pages?.length) fail(`${label}沒有卡片圖，也沒有填 letter（信件內容）。`)
   if (!f.password) {
     f.password = randomPassword()
     generated++
@@ -77,11 +77,13 @@ for (const f of friends) {
   // 放進加密檔的內容：不含 password 和通關密語；彩蛋內容再用通關密語加密一層（巢狀加密）
   const payload = {
     name: f.name,
-    letter: f.letter,
+    letter: f.letter || '',
     signature: f.signature || '',
     date: f.date || '',
     decorations: f.decorations || [],
   }
+  // Canva 卡片圖（每頁一張）
+  if (f.pages?.length) payload.pages = f.pages.map((p) => ({ dataUrl: p.dataUrl }))
   // 照片框與上傳的貼紙圖片：以 data URL 放進加密檔（只放有用到的圖片）
   if (f.photo) payload.photo = f.photo
   const used = new Set(payload.decorations.map((d) => d.src).filter((src) => src?.startsWith('upload:')).map((src) => src.slice(7)))
