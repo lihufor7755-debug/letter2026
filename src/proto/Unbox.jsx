@@ -1,4 +1,4 @@
-// 【暫時】互動拆信（試做）：點封蠟 → 信封蓋打開 → 用手指把信往上拉出來 → 摺起來的信紙 → 點一下攤開 → 內容
+// 【暫時】互動拆信（試做）：點封蠟 → 信封蓋打開 → 用手指把信往上拉出來 → 摺起來的信紙 → 點一下攤開 → 一頁一頁翻
 // 畫風和開場一樣（共用 paint.jsx 的配色、格紋、紙紋；roughen.js 的手繪邊）。
 // 內容是用密碼解開的那封信：有 Canva 卡片就放卡片圖，沒有就放文字信紙。
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -11,87 +11,153 @@ const ENV = { x: 20, y: 230, w: 260, h: 170 }
 const FLAP_TIP = 335 // 封口三角形的尖端
 const PAPER_W = 220 // 信封裡那張（摺好的）信紙的寬
 
-// 信攤開後的大小：寬度配合螢幕，高度看內容（卡片圖的比例；文字信用固定比例）
-function useLetterSize(letter) {
-  const page = letter?.pages?.[0]?.dataUrl
-  const [ratio, setRatio] = useState(page ? null : 1.45)
-  useEffect(() => {
-    if (!page) return
-    const img = new Image()
-    img.onload = () => setRatio(img.naturalHeight / img.naturalWidth || 1.45)
-    img.onerror = () => setRatio(1.45)
-    img.src = page
-  }, [page])
-  const w = Math.min(window.innerWidth * 0.86, 380)
-  return ratio && { w, h: w * ratio, ratio }
+// 每一頁的大小：放得進螢幕（直的、橫的卡片都可以），不用捲動
+function fit(ratio) {
+  const maxW = Math.min(window.innerWidth * 0.88, 420)
+  const maxH = window.innerHeight * 0.64
+  const w = Math.min(maxW, maxH / ratio)
+  return { w, h: w * ratio, ratio }
 }
 
-// 信的內容（攤開後看到的那一面）
-function Content({ letter, size, full = false }) {
-  const page = letter?.pages?.[0]?.dataUrl
-  if (page) return <img className="ub-page" src={page} alt="" style={{ width: size.w, height: size.h }} />
+// 讀出每一頁的長寬比（Canva 卡片圖）；文字信只有一頁，用固定比例
+function usePageSizes(letter) {
+  const pages = letter?.pages || []
+  const [ratios, setRatios] = useState(pages.length ? null : [1.45])
+  useEffect(() => {
+    if (!pages.length) return
+    let alive = true
+    Promise.all(
+      pages.map(
+        (p) =>
+          new Promise((done) => {
+            const img = new Image()
+            img.onload = () => done(img.naturalHeight / img.naturalWidth || 1.45)
+            img.onerror = () => done(1.45)
+            img.src = p.dataUrl
+          }),
+      ),
+    ).then((r) => alive && setRatios(r))
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [letter])
+  return ratios && ratios.map(fit)
+}
+
+// 一頁的內容
+function Page({ letter, index, size }) {
+  const page = letter?.pages?.[index]?.dataUrl
+  if (page) return <img className="ub-page" src={page} alt="" draggable="false" style={{ width: size.w, height: size.h }} />
   return (
-    <div className="ub-paper" style={{ width: size.w, height: full ? 'auto' : size.h, minHeight: size.h }}>
+    <div className="ub-paper" style={{ width: size.w, height: size.h }}>
       <div className="ub-paper-top" />
-      <p className="ub-paper-body">{letter?.letter || ''}</p>
-      {letter?.signature && <p className="ub-sign">{letter.signature}</p>}
-      {letter?.date && <p className="ub-date">{letter.date}</p>}
+      <div className="ub-paper-scroll">
+        <p className="ub-paper-body">{letter?.letter || ''}</p>
+        {letter?.signature && <p className="ub-sign">{letter.signature}</p>}
+        {letter?.date && <p className="ub-date">{letter.date}</p>}
+      </div>
     </div>
   )
 }
 
-// 摺成三折的信：中間那折不動；上折往下蓋、下折往上蓋。打開時下折先翻下來，再翻開上折。
+// 摺幾折：直的信摺三折；橫的（扁的）摺一半
+const foldsFor = (size) => (size.ratio >= 1 ? 3 : 2)
+
+// 摺起來的信：最下面那折不動（三折時是中間那折），上折往下蓋、下折往上蓋。
+// 打開時下折先翻下來，再翻開上折。
 function FoldLetter({ letter, size, onOpened }) {
   const top = useRef()
   const bot = useRef()
   const wrap = useRef()
   const [state, setState] = useState('folded')
-  const ph = size.h / 3
+  const n = foldsFor(size)
+  const ph = size.h / n
+  const base = 1 // 不動的那折是第 1 折（從 0 算）
 
   useLayoutEffect(() => {
     gsap.set(top.current, { rotationX: -180, z: 1, transformOrigin: '50% 100%' })
-    gsap.set(bot.current, { rotationX: 180, z: 2, transformOrigin: '50% 0%' })
+    if (bot.current) gsap.set(bot.current, { rotationX: 180, z: 2, transformOrigin: '50% 0%' })
     gsap.from(wrap.current, { y: -140, scale: 0.6, opacity: 0, duration: 0.8, ease: 'power3.out' })
   }, [])
 
   function open() {
     if (state !== 'folded') return
     setState('opening')
-    gsap.timeline({ onComplete: onOpened })
-      .to(bot.current, { rotationX: 0, z: 0, duration: 0.9, ease: 'power2.inOut' })
-      .to(top.current, { rotationX: 0, z: 0, duration: 0.9, ease: 'power2.inOut' }, '-=0.25')
-      .to({}, { duration: 0.3 })
+    const tl = gsap.timeline({ onComplete: onOpened })
+    if (bot.current) tl.to(bot.current, { rotationX: 0, z: 0, duration: 0.9, ease: 'power2.inOut' })
+    tl.to(top.current, { rotationX: 0, z: 0, duration: 0.9, ease: 'power2.inOut' }, bot.current ? '-=0.25' : 0)
+      .to({}, { duration: 0.25 })
   }
 
   const slice = (k) => (
     <div className="fl-face fl-front">
       <div style={{ transform: `translateY(${-k * ph}px)` }}>
-        <Content letter={letter} size={size} />
+        <Page letter={letter} index={0} size={size} />
       </div>
     </div>
   )
 
   return (
-    <div className="fl-wrap" ref={wrap}>
+    <div className="fl-wrap" ref={wrap} style={{ marginTop: n === 3 ? 0 : ph }}>
       <div className="fl" style={{ width: size.w, height: ph }} onClick={open}>
-        <div className="fl-mid">{slice(1)}</div>
+        <div className="fl-mid">{slice(base)}</div>
         <div className="fl-panel" ref={top} style={{ top: -ph, height: ph }}>
           {slice(0)}
           <div className="fl-face fl-back" />
         </div>
-        <div className="fl-panel" ref={bot} style={{ top: ph, height: ph }}>
-          {slice(2)}
-          <div className="fl-face fl-back" />
-        </div>
+        {n === 3 && (
+          <div className="fl-panel" ref={bot} style={{ top: ph, height: ph }}>
+            {slice(2)}
+            <div className="fl-face fl-back" />
+          </div>
+        )}
       </div>
       {state === 'folded' && <p className="ub-hint fl-hint">點一下，把信打開</p>}
     </div>
   )
 }
 
+// 攤開之後：一次看一頁，有下一頁就按「下一頁」翻過去（不用捲動）
+function Pager({ letter, sizes, onReplay }) {
+  const [i, setI] = useState(0)
+  const card = useRef()
+  const busy = useRef(false)
+  const count = sizes.length
+  const size = sizes[i]
+
+  function go(dir) {
+    const next = i + dir
+    if (busy.current || next < 0 || next >= count) return
+    busy.current = true
+    gsap.timeline({ onComplete: () => (busy.current = false) })
+      .to(card.current, { rotationY: dir > 0 ? -90 : 90, duration: 0.32, ease: 'power2.in', transformOrigin: dir > 0 ? '0% 50%' : '100% 50%' })
+      .call(() => setI(next))
+      .set(card.current, { rotationY: dir > 0 ? 90 : -90, transformOrigin: dir > 0 ? '100% 50%' : '0% 50%' })
+      .to(card.current, { rotationY: 0, duration: 0.38, ease: 'power2.out' })
+  }
+
+  return (
+    <div className="ub-open">
+      <div className="ub-stage">
+        <div ref={card} className={i === 0 ? 'ub-creased ub-creased-' + foldsFor(sizes[0]) : ''}>
+          <Page letter={letter} index={i} size={size} />
+        </div>
+      </div>
+      {count > 1 && (
+        <div className="ub-nav">
+          <button type="button" onClick={() => go(-1)} disabled={i === 0}>‹ 上一頁</button>
+          <span>{i + 1} / {count}</span>
+          <button type="button" onClick={() => go(1)} disabled={i === count - 1}>下一頁 ›</button>
+        </div>
+      )}
+      <button type="button" className="ub-replay" onClick={onReplay}>↻ 再看一次開場</button>
+    </div>
+  )
+}
+
 export default function Unbox({ letter, onReplay }) {
   const [step, setStep] = useState('seal') // seal → opening → pull → out → folded → open
-  const size = useLetterSize(letter)
+  const sizes = usePageSizes(letter)
+  const size = sizes?.[0]
   const svgRef = useRef()
   const flapFront = useRef()
   const flapBack = useRef()
@@ -103,8 +169,8 @@ export default function Unbox({ letter, onReplay }) {
   const drag = useRef(null)
   const pulled = useRef(0)
 
-  // 信封裡那張摺好的信紙：比例和攤開後的一折一樣
-  const paperH = Math.min(150, PAPER_W * (size ? size.ratio / 3 : 0.5))
+  // 信封裡那張摺好的信紙：比例和攤開後摺起來的樣子一樣
+  const paperH = Math.min(150, PAPER_W * (size ? size.ratio / foldsFor(size) : 0.5))
   const PULL_MAX = paperH + 40
   const PULL_DONE = paperH * 0.55
 
@@ -162,10 +228,9 @@ export default function Unbox({ letter, onReplay }) {
   }
 
   const hint = { seal: '點一下封蠟', pull: '把信往上拉出來' }[step]
-  const pages = letter?.pages || []
 
   return (
-    <div className={'ub-root' + (step === 'open' ? ' ub-scroll' : '')}>
+    <div className="ub-root">
       <SnowLayer n={36} size={4} speed={10} seed={5} />
       {['seal', 'opening', 'pull', 'out'].includes(step) && (
         <>
@@ -194,13 +259,13 @@ export default function Unbox({ letter, onReplay }) {
               <g clipPath="url(#ub-in-envelope)">
                 <g ref={paper} data-smooth>
                   <rect x={150 - PAPER_W / 2} y={ENV.y + 14} width={PAPER_W} height={paperH} rx="2" fill="#f7f0e2" stroke={C.creamShade} strokeWidth="1.2" />
-                  <path d={`M${150 - PAPER_W / 2 + 6} ${ENV.y + 18} H${150 + PAPER_W / 2 - 6}`} stroke={C.creamShade} strokeWidth="1" opacity="0.7" />
                 </g>
               </g>
               {/* 信封正面口袋 */}
               <path d={`M${ENV.x} ${ENV.y + 4} L150 ${ENV.y + 98} L${ENV.x + ENV.w} ${ENV.y + 4} L${ENV.x + ENV.w} ${ENV.y + ENV.h - 6} Q${ENV.x + ENV.w} ${ENV.y + ENV.h} ${ENV.x + ENV.w - 6} ${ENV.y + ENV.h} L${ENV.x + 6} ${ENV.y + ENV.h} Q${ENV.x} ${ENV.y + ENV.h} ${ENV.x} ${ENV.y + ENV.h - 6}Z`} fill={C.cream} />
               <path d={`M${ENV.x + 4} ${ENV.y + ENV.h - 4} L150 ${ENV.y + 92} L${ENV.x + ENV.w - 4} ${ENV.y + ENV.h - 4}`} fill="none" stroke={C.creamShade} strokeWidth="1.6" />
-              <rect x={ENV.x + 3} y={ENV.y + 3} width={ENV.w - 6} height={ENV.h - 6} rx="5" fill="none" stroke="url(#plaid-green)" strokeWidth="6" />
+              {/* 格紋邊：只沿著口袋的左、下、右邊（不畫上緣，不然會橫過拉出來的信） */}
+              <path d={`M${ENV.x + 3} ${ENV.y + 8} V${ENV.y + ENV.h - 3} H${ENV.x + ENV.w - 3} V${ENV.y + 8}`} fill="none" stroke="url(#plaid-green)" strokeWidth="6" strokeLinejoin="round" />
               {/* 郵票 */}
               <g transform={`translate(${ENV.x + ENV.w - 52} ${ENV.y + ENV.h - 58})`}>
                 <rect width="36" height="44" fill={C.cream} stroke={C.red} strokeWidth="1.4" strokeDasharray="2 2" />
@@ -230,17 +295,7 @@ export default function Unbox({ letter, onReplay }) {
         </>
       )}
       {step === 'folded' && size && <FoldLetter letter={letter} size={size} onOpened={() => setStep('open')} />}
-      {step === 'open' && size && (
-        <div className="ub-open">
-          <div className="ub-creased">
-            <Content letter={letter} size={size} full />
-          </div>
-          {pages.slice(1).map((p, i) => (
-            <img key={i} className="ub-page" src={p.dataUrl} alt="" style={{ width: size.w }} />
-          ))}
-          <button type="button" className="ub-replay" onClick={onReplay}>↻ 再看一次開場</button>
-        </div>
-      )}
+      {step === 'open' && sizes && <Pager letter={letter} sizes={sizes} onReplay={onReplay} />}
       <div className="pb-paper" />
     </div>
   )

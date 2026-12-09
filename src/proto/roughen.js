@@ -76,15 +76,19 @@ function roughD(d, amp, seed) {
     .join('')
 }
 
-/** 把 root 底下所有形狀變成手繪感。加 data-smooth 的元素（和它的子元素）會跳過。 */
-export function roughen(root, { amp = 1.2 } = {}) {
+/**
+ * 把 root 底下所有形狀變成手繪感。
+ * 加 data-smooth 的元素（和它的子元素）會跳過；加 data-rough="0.4" 可以讓那一塊抖得比較少（例如人臉）。
+ */
+export function roughen(root, { amp = 1.5 } = {}) {
   if (!root) return
   let seed = 1
   for (const el of root.querySelectorAll(SHAPES)) {
     if (el.closest('defs,clipPath,pattern,[data-smooth]')) continue
     const d = shapeToD(el)
     if (!d) continue
-    const nd = roughD(d, amp, (seed += 1.37))
+    const k = Number(el.closest('[data-rough]')?.dataset.rough ?? 1)
+    const nd = roughD(d, amp * k, (seed += 1.37))
     if (el.tagName === 'path') {
       el.setAttribute('d', nd)
     } else {

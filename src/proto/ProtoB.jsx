@@ -139,7 +139,7 @@ function Cabin({ doorRef, personRef, armRef }) {
           <circle cx="9" cy="-24" r="1.9" fill={C.mustard} />
         </g>
         {/* 人：紅格紋大衣、條紋圍巾、紅臉頰。一開始站在門裡（比門矮），之後走到門前的雪地上 */}
-        <g ref={personRef} opacity="0">
+        <g ref={personRef} opacity="0" data-rough="0.35">
           <ellipse cx="0" cy="1.5" rx="13" ry="2.6" fill={C.snowShade} opacity="0.8" />
           <g transform="scale(0.8)">
             {/* 靴子、腿 */}
@@ -152,12 +152,14 @@ function Cabin({ doorRef, personRef, armRef }) {
             {/* 左手（垂著） */}
             <path d="M-8 -27 Q-12 -19 -12.5 -13" stroke={C.redDark} strokeWidth="4.6" strokeLinecap="round" fill="none" />
             <circle cx="-12.6" cy="-11.6" r="2.6" fill={C.red} />
-            {/* 頭 */}
-            <circle cx="0" cy="-39" r="8" fill={C.skin} />
-            <path d="M-8.3 -39 Q-8.6 -48 0 -48.5 Q8.6 -48 8.3 -39 Q6 -44 0 -44 Q-6 -44 -8.3 -39Z" fill={C.ink} />
-            <path d="M-7.6 -43 Q0 -57 7.6 -43Z" fill={C.olive} />
-            <rect x="-8.4" y="-45" width="16.8" height="3.4" rx="1.6" fill={C.cream} />
-            <circle cx="2" cy="-55" r="2.8" fill={C.cream} />
+            {/* 頭：頭髮在臉後面，只從帽沿下面露出兩側；帽子比頭寬，把頭頂整個蓋住 */}
+            <path d="M-9 -34 Q-10.5 -44 -7 -46 L7 -46 Q10.5 -44 9 -34 Q7.5 -31 6 -33 L-6 -33 Q-7.5 -31 -9 -34Z" fill={C.ink} />
+            <circle cx="0" cy="-38.5" r="7.6" fill={C.skin} />
+            <path d="M-6.6 -42.6 Q-3 -40 0 -41.6 Q3 -40 6.6 -42.6 L6.6 -44 L-6.6 -44Z" fill={C.ink} />
+            <path d="M-9.6 -43.5 Q-9.4 -56 0 -56.5 Q9.4 -56 9.6 -43.5Z" fill={C.olive} />
+            <path d="M-4 -49 Q0 -53 4 -49 M-6 -46 Q0 -50 6 -46" stroke={C.oliveDark} strokeWidth="0.9" fill="none" />
+            <rect x="-10.4" y="-45.6" width="20.8" height="4.2" rx="2" fill={C.cream} />
+            <circle cx="0" cy="-57.5" r="3" fill={C.cream} />
             <circle cx="-4.6" cy="-36.4" r="1.8" fill={C.cheek} opacity="0.75" />
             <circle cx="4.6" cy="-36.4" r="1.8" fill={C.cheek} opacity="0.75" />
             <path d="M-4 -39.5 Q-3 -38.5 -2 -39.5 M2 -39.5 Q3 -38.5 4 -39.5" stroke={C.ink} strokeWidth="0.8" fill="none" strokeLinecap="round" />
@@ -245,7 +247,7 @@ function Mailbox({ lidRef, lidFaceRef, letterRef, lockRef, shackleRef }) {
           <path d="M-8 -96 h16" stroke={C.mustard} strokeWidth="2" strokeLinecap="round" />
         </g>
         {/* 掛鎖：輸入正確密碼才會打開 */}
-        <g ref={lockRef}>
+        <g ref={lockRef} data-rough="0.4">
           <path ref={shackleRef} d="M-4.5 -84 V-89 A4.5 4.5 0 0 1 4.5 -89 V-84" fill="none" stroke="#9a8a6a" strokeWidth="2.2" />
           <rect x="-7" y="-85" width="14" height="11" rx="2" fill={C.mustard} stroke="#b07f22" strokeWidth="1" />
           <circle cx="0" cy="-80.5" r="1.6" fill={C.ink} />
@@ -266,14 +268,30 @@ function Mailbox({ lidRef, lidFaceRef, letterRef, lockRef, shackleRef }) {
   )
 }
 
-// 鏡頭：zoom（倍率）＋ 對準的點（世界座標）
+// 鏡頭：zoom（倍率）＋ 對準的點（世界座標，指的是深度 1 那層的點，會被放到畫面正中央）
 const SHOTS = {
   wide: { zoom: 1, x: 200, y: 430 },
   cabin: { zoom: 2.3, x: 200, y: 560 },
   door: { zoom: 3.4, x: 203, y: 585 },
-  mailbox: { zoom: 2.4, x: 300, y: 700 }, // 對準點比信箱低，信箱才會在畫面上半部，不被密碼吊牌擋住
-  letter: { zoom: 3.4, x: 318, y: 560 },
 }
+
+// 把「某一層（深度 d）上的點 p」放到「畫面上的位置 s」，反推鏡頭要對準哪裡。
+// 用在信箱：信箱在比較近的那層，而且要放在畫面上半部（下半部是密碼吊牌）。
+// s 用「可見範圍」來算，所以電腦寬螢幕（舞台上下被裁掉很多）也會對準。
+function shotFor({ zoom, d, px, py, screenX = 0.5, screenY = 0.5 }) {
+  const stageH = Math.max(2 * window.innerWidth, window.innerHeight)
+  const stageW = stageH / 2
+  const visH = (H * window.innerHeight) / stageH
+  const visW = (W * window.innerWidth) / stageW
+  const sx = W / 2 + (screenX - 0.5) * visW
+  const sy = H / 2 + (screenY - 0.5) * visH
+  // 寬螢幕看得到的高度比較少，鏡頭推少一點，信箱才不會大到被吊牌擋住
+  zoom = Math.max(1.1, zoom * Math.min(1, (visH / H) * 1.6))
+  const z = 1 + (zoom - 1) * d
+  const solve = (p, s, c0) => (s - p * z - c0 * d) / (1 - z - d)
+  return { zoom, x: solve(px, sx, W / 2), y: solve(py, sy, H / 2) }
+}
+
 
 // 用密碼解開那封信（和正式網站同一套加密）
 async function openLetter(pw) {
@@ -344,7 +362,7 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
       .fromTo(personRef.current, { scale: 0.9, y: -1 }, { scale: 1.3, y: 14, duration: 1.5, ease: 'power1.inOut' }, '<')
       .to(armRef.current, { rotation: -35, duration: 0.28, yoyo: true, repeat: 7, ease: 'sine.inOut' })
       .to(cam, to(SHOTS.cabin, { duration: 1.6, ease: 'power1.inOut' }), '<')
-      .to(cam, to(SHOTS.mailbox, { duration: 2.4, ease: 'power2.inOut' }), '+=0.2')
+      .to(cam, to(shotFor({ zoom: 2.4, d: 1.25, px: 318, py: 640, screenY: 0.33 }), { duration: 2.4, ease: 'power2.inOut' }), '+=0.2')
       // 停在信箱，等密碼
       .addLabel('lock')
       .call(() => setPhase('lock'))
@@ -359,7 +377,7 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
       // 信從投信口飛出來
       .set(letterRef.current, { opacity: 1, scale: 0.3 })
       .to(letterRef.current, { scale: 1, y: -58, rotation: -5, duration: 1.5, ease: 'power2.out' })
-      .to(cam, to(SHOTS.letter, { duration: 1.8, ease: 'power2.inOut' }), '<0.2')
+      .to(cam, to(shotFor({ zoom: 3.2, d: 1.25, px: 318, py: 588, screenY: 0.45 }), { duration: 1.8, ease: 'power2.inOut' }), '<0.2')
       .to(fadeRef.current, { opacity: 1, duration: 0.8, ease: 'power1.in' }, '-=0.4')
     return () => tl.kill()
   }, [])
