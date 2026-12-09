@@ -1,14 +1,42 @@
 <!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>背景音樂試聽</title>
-<style>body{font-family:system-ui,'PingFang TC','Microsoft JhengHei',sans-serif;background:#f4efe8;color:#3b2f2a;margin:0;padding:24px 16px}h1{font-size:1.3rem}ul{list-style:none;padding:0;max-width:640px;margin:0 auto}li{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px}li div{display:flex;flex-direction:column;margin-bottom:8px}span{font-size:.85rem;opacity:.7}audio{width:100%}p{max-width:640px;margin:0 auto 16px}</style></head>
+<style>body{font-family:system-ui,'PingFang TC','Microsoft JhengHei',sans-serif;background:#f4efe8;color:#3b2f2a;margin:0;padding:24px 16px}h1{font-size:1.3rem}ul{list-style:none;padding:0;max-width:640px;margin:0 auto}li{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px}li div{display:flex;flex-direction:column;margin-bottom:8px}span{font-size:.85rem;opacity:.7}.play{font-size:1rem;min-height:44px;padding:8px 18px;border:0;border-radius:999px;background:#b5483b;color:#fff;cursor:pointer}.play.on{background:#3b2f2a}p{max-width:640px;margin:0 auto 16px}</style></head>
 <body><p><b>🎵 背景音樂試聽</b>（全部 CC0，可自由使用）<br>聽完告訴我喜歡哪幾首，沒選上的會從網站移除。</p><ul>
-<li><div><b>Cheerful Christmas Time</b><span>歡樂聖誕・1:51・Tarush Singhal</span></div><audio controls preload="none" src="cheerful-christmas-time.mp3"></audio></li>
-<li><div><b>First Snow</b><span>安靜初雪・2:56・Tsorthan Grove</span></div><audio controls preload="none" src="first-snow.mp3"></audio></li>
-<li><div><b>At Home - Orchestral</b><span>溫暖管弦・1:14・Wolfgang_</span></div><audio controls preload="none" src="at-home-orchestral.mp3"></audio></li>
-<li><div><b>Music Box: Cute Tune</b><span>可愛音樂盒・2:17・Aureolus_Omicron</span></div><audio controls preload="none" src="musicbox-cute-tune.mp3"></audio></li>
-<li><div><b>Music Box: Happy Polka</b><span>輕快音樂盒・2:51・Aureolus_Omicron</span></div><audio controls preload="none" src="musicbox-happy-polka.mp3"></audio></li>
-<li><div><b>Music Box: Sad Tune</b><span>感性音樂盒・2:36・Aureolus_Omicron</span></div><audio controls preload="none" src="musicbox-gentle-tune.mp3"></audio></li>
-<li><div><b>Happy synths loop with slight christmas feeling</b><span>電子、可循環・1:24・3xBlast</span></div><audio controls preload="none" src="happy-christmas-synths.mp3"></audio></li>
-<li><div><b>Christmas Special</b><span>聖誕・1:55・Pro Sensory</span></div><audio controls preload="none" src="christmas-special.mp3"></audio></li>
-<li><div><b>Ice Village</b><span>冰雪小鎮・2:23・KarateStudios</span></div><audio controls preload="none" src="ice-village.mp3"></audio></li>
-<li><div><b>Cold Hands</b><span>冬日・1:36・SkyleTheFrench</span></div><audio controls preload="none" src="cold-hands.mp3"></audio></li>
-</ul></body></html>
+<li><div><b>Cheerful Christmas Time</b><span>歡樂聖誕・1:51・Tarush Singhal</span></div><button class="play" data-src="cheerful-christmas-time.mp3">▶ 播放</button></li>
+<li><div><b>First Snow</b><span>安靜初雪・2:56・Tsorthan Grove</span></div><button class="play" data-src="first-snow.mp3">▶ 播放</button></li>
+<li><div><b>At Home - Orchestral</b><span>溫暖管弦・1:14・Wolfgang_</span></div><button class="play" data-src="at-home-orchestral.mp3">▶ 播放</button></li>
+<li><div><b>Music Box: Cute Tune</b><span>可愛音樂盒・2:17・Aureolus_Omicron</span></div><button class="play" data-src="musicbox-cute-tune.mp3">▶ 播放</button></li>
+<li><div><b>Music Box: Happy Polka</b><span>輕快音樂盒・2:51・Aureolus_Omicron</span></div><button class="play" data-src="musicbox-happy-polka.mp3">▶ 播放</button></li>
+<li><div><b>Music Box: Sad Tune</b><span>感性音樂盒・2:36・Aureolus_Omicron</span></div><button class="play" data-src="musicbox-gentle-tune.mp3">▶ 播放</button></li>
+<li><div><b>Happy synths loop with slight christmas feeling</b><span>電子、可循環・1:24・3xBlast</span></div><button class="play" data-src="happy-christmas-synths.mp3">▶ 播放</button></li>
+<li><div><b>Christmas Special</b><span>聖誕・1:55・Pro Sensory</span></div><button class="play" data-src="christmas-special.mp3">▶ 播放</button></li>
+<li><div><b>Ice Village</b><span>冰雪小鎮・2:23・KarateStudios</span></div><button class="play" data-src="ice-village.mp3">▶ 播放</button></li>
+<li><div><b>Cold Hands</b><span>冬日・1:36・SkyleTheFrench</span></div><button class="play" data-src="cold-hands.mp3">▶ 播放</button></li>
+</ul>
+<script>
+{
+  // iPhone 對串流播放比較挑：先把整首下載下來再播（blob），最穩
+  const audio = new Audio()
+  let current = null
+  const cache = {}
+  for (const btn of document.querySelectorAll('.play')) {
+    btn.addEventListener('click', async () => {
+      if (current === btn && !audio.paused) { audio.pause(); btn.textContent = '▶ 播放'; btn.classList.remove('on'); return }
+      if (current && current !== btn) { current.textContent = '▶ 播放'; current.classList.remove('on') }
+      current = btn
+      try {
+        if (!cache[btn.dataset.src]) {
+          btn.textContent = '下載中…'
+          const res = await fetch(btn.dataset.src)
+          cache[btn.dataset.src] = URL.createObjectURL(new Blob([await res.arrayBuffer()], { type: 'audio/mpeg' }))
+        }
+        audio.src = cache[btn.dataset.src]
+        await audio.play()
+        btn.textContent = '⏸ 暫停'; btn.classList.add('on')
+      } catch (e) {
+        btn.textContent = '播放失敗，再按一次'
+      }
+    })
+  }
+  audio.addEventListener('ended', () => { if (current) { current.textContent = '▶ 播放'; current.classList.remove('on') } })
+}
+</script></body></html>
