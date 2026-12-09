@@ -1,24 +1,29 @@
 // 【暫時】開場試做 B：2.5D 插畫視差（SVG 圖層 + GSAP）
 // 畫風：不透明水彩（gouache）＋手繪感。三個技巧：
-//   1. #gouache 濾鏡：邊緣微微抖動（像手畫）＋顏料顆粒
+//   1. roughen.js：一開始把所有形狀的邊緣畫抖（像手畫）
 //   2. 整張畫面蓋一層紙紋
 //   3. 暖灰配色、格紋、一坨一坨的雪
 // 每一層有自己的「深度」，鏡頭推近時近的層放大、移動得比遠的多，就有立體感。
-// 故事：雪夜遠景 → 推近小屋 → 門打開、有人出來招手 → 轉向信箱 → 信飛出來 → 淡出 → 互動拆信（Unbox.jsx）
-import { useEffect, useMemo, useRef, useState } from 'react'
+// 故事：雪夜遠景 → 推近小屋 → 門打開、有人出來招手 → 轉向信箱 → 輸入密碼開鎖 → 信飛出來 → 互動拆信（Unbox.jsx）
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { C, Defs, Flake, SnowLayer, rng } from './paint.jsx'
 import Unbox from './Unbox.jsx'
+import { roughen } from './roughen.js'
+import LockTag from './LockTag.jsx'
+import { PASSWORD_PATTERN, decryptJson, deriveFromPassword } from '../lib/letterCrypto.js'
 
 // 世界座標：400 × 800（直式）。舞台固定 1:2，蓋滿螢幕。
 const W = 400
 const H = 800
 
 function Layer({ depth, children, layerRef }) {
+  const svgRef = useRef()
+  useLayoutEffect(() => roughen(svgRef.current), [])
   return (
     <div className="pb-layer" data-depth={depth} ref={layerRef}>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" overflow="visible">
-        <g filter="url(#gouache)">{children}</g>
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" overflow="visible">
+        {children}
       </svg>
     </div>
   )
@@ -38,7 +43,7 @@ function Sky() {
           <stop offset="1" stopColor={C.night2} />
         </linearGradient>
       </defs>
-      <rect x="-200" y="-200" width={W + 400} height={H + 400} fill="url(#pb-sky)" />
+      <rect data-smooth x="-200" y="-200" width={W + 400} height={H + 400} fill="url(#pb-sky)" />
       {stars.map((st, i) =>
         st.s > 0.72 ? (
           <Flake key={i} x={st.x} y={st.y} r={3 + st.s * 3} o={0.85} cls="pb-twinkle" />
@@ -210,7 +215,7 @@ function Cabin({ doorRef, personRef, armRef }) {
   )
 }
 
-function Mailbox({ lidRef, lidFaceRef, letterRef }) {
+function Mailbox({ lidRef, lidFaceRef, letterRef, lockRef, shackleRef }) {
   // 正面看的信箱：拱形箱身，中間是投信口（蓋子以底邊為軸往前翻下來），信從投信口朝鏡頭飛出來
   const arch = (w, top, bottom = -68) => `M${-w} ${bottom} L${-w} ${top + w * 0.75} Q${-w} ${top} 0 ${top} Q${w} ${top} ${w} ${top + w * 0.75} L${w} ${bottom}Z`
   return (
@@ -239,6 +244,13 @@ function Mailbox({ lidRef, lidFaceRef, letterRef }) {
           <path ref={lidFaceRef} d={arch(18.5, -109, -76)} fill={C.redDark} />
           <path d="M-8 -96 h16" stroke={C.mustard} strokeWidth="2" strokeLinecap="round" />
         </g>
+        {/* 掛鎖：輸入正確密碼才會打開 */}
+        <g ref={lockRef}>
+          <path ref={shackleRef} d="M-4.5 -84 V-89 A4.5 4.5 0 0 1 4.5 -89 V-84" fill="none" stroke="#9a8a6a" strokeWidth="2.2" />
+          <rect x="-7" y="-85" width="14" height="11" rx="2" fill={C.mustard} stroke="#b07f22" strokeWidth="1" />
+          <circle cx="0" cy="-80.5" r="1.6" fill={C.ink} />
+          <path d="M0 -80 V-77" stroke={C.ink} strokeWidth="1.2" />
+        </g>
         {/* 雪帽 */}
         <path d="M-29 -110 Q-24 -128 0 -128.5 Q24 -128 29 -110 Q24 -108 19 -112.5 Q12 -107 5 -112.5 Q-3 -107 -10 -112.5 Q-18 -107 -23 -112.5 Q-26 -109 -29 -110Z" fill={C.cream} />
         {/* 信：從投信口飛出來 */}
@@ -259,12 +271,30 @@ const SHOTS = {
   wide: { zoom: 1, x: 200, y: 430 },
   cabin: { zoom: 2.3, x: 200, y: 560 },
   door: { zoom: 3.4, x: 203, y: 585 },
-  mailbox: { zoom: 2.4, x: 300, y: 600 },
+  mailbox: { zoom: 2.4, x: 300, y: 700 }, // 對準點比信箱低，信箱才會在畫面上半部，不被密碼吊牌擋住
   letter: { zoom: 3.4, x: 318, y: 560 },
 }
 
+// 用密碼解開那封信（和正式網站同一套加密）
+async function openLetter(pw) {
+  if (!PASSWORD_PATTERN.test(pw)) return { result: 'wrong' }
+  try {
+    const { id, key } = await deriveFromPassword(pw)
+    const res = await fetch(`letters/${id}.json`, { cache: 'no-store' })
+    if (res.status === 404) return { result: 'wrong' }
+    if (!res.ok) return { result: 'error' }
+    let file
+    try { file = await res.json() } catch { return { result: 'wrong' } }
+    return { result: 'ok', letter: await decryptJson(key, file) }
+  } catch {
+    return { result: 'error' }
+  }
+}
+
 export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
-  const [phase, setPhase] = useState('intro') // intro（開場動畫）→ unbox（互動拆信）
+  // intro（開場動畫）→ lock（停在信箱等密碼）→ opening（開鎖、信飛出來）→ unbox（互動拆信）
+  const [phase, setPhase] = useState('intro')
+  const [letter, setLetter] = useState(null)
   const layers = useRef([])
   const fadeRef = useRef()
   const doorRef = useRef()
@@ -273,7 +303,10 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
   const lidRef = useRef()
   const lidFaceRef = useRef()
   const letterRef = useRef()
+  const lockRef = useRef()
+  const shackleRef = useRef()
   const tlRef = useRef()
+  const applyRef = useRef()
 
   useEffect(() => {
     const cam = { ...SHOTS.wide }
@@ -290,6 +323,7 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
       }
     }
     apply()
+    applyRef.current = apply
     const to = (shot, vars) => ({ ...shot, onUpdate: apply, ...vars })
     // 轉軸：以各自的外框計算（0% = 左/上，100% = 右/下）
     gsap.set(doorRef.current, { transformOrigin: '0% 50%' })
@@ -297,6 +331,7 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
     gsap.set(lidRef.current, { transformOrigin: '50% 100%' })
     gsap.set(personRef.current, { transformOrigin: '50% 100%' })
     gsap.set(letterRef.current, { transformOrigin: '50% 50%' })
+    gsap.set(lockRef.current, { transformOrigin: '50% 0%' })
 
     const tl = gsap.timeline({ delay: 0.4, onComplete: () => setPhase('unbox') })
     tlRef.current = tl
@@ -310,8 +345,15 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
       .to(armRef.current, { rotation: -35, duration: 0.28, yoyo: true, repeat: 7, ease: 'sine.inOut' })
       .to(cam, to(SHOTS.cabin, { duration: 1.6, ease: 'power1.inOut' }), '<')
       .to(cam, to(SHOTS.mailbox, { duration: 2.4, ease: 'power2.inOut' }), '+=0.2')
+      // 停在信箱，等密碼
+      .addLabel('lock')
+      .call(() => setPhase('lock'))
+      .addPause()
+      // 掛鎖打開、掉下去
+      .to(shackleRef.current, { y: -4, duration: 0.25, ease: 'back.out(3)' })
+      .to(lockRef.current, { y: 40, rotation: 25, opacity: 0, duration: 0.6, ease: 'power2.in' }, '+=0.15')
       // 信箱蓋往前翻下來（翻到一半換成內側的顏色）
-      .to(lidRef.current, { scaleY: 0, duration: 0.3, ease: 'power1.in' }, '-=0.4')
+      .to(lidRef.current, { scaleY: 0, duration: 0.3, ease: 'power1.in' }, '-=0.2')
       .set(lidFaceRef.current, { attr: { fill: C.red } })
       .to(lidRef.current, { scaleY: -0.45, duration: 0.4, ease: 'back.out(2)' })
       // 信從投信口飛出來
@@ -322,24 +364,34 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
     return () => tl.kill()
   }, [])
 
-  // 跳過：直接到拆信
+  // 跳過：直接跳到信箱（還是要輸入密碼）
   useEffect(() => {
     if (skipped && phase === 'intro') {
-      tlRef.current?.kill()
-      setPhase('unbox')
+      tlRef.current?.seek('lock').pause()
+      applyRef.current?.() // 跳轉時 GSAP 不會呼叫 onUpdate，自己套用一次鏡頭
+      setPhase('lock')
     }
   }, [skipped, phase])
 
   useEffect(() => {
-    if (phase === 'unbox') onIntroEnd?.()
+    if (phase === 'lock') onIntroEnd?.()
   }, [phase, onIntroEnd])
+
+  async function unlock(pw) {
+    const { result, letter } = await openLetter(pw)
+    if (result !== 'ok') return result
+    setLetter(letter)
+    setPhase('opening')
+    tlRef.current?.play()
+    return 'ok'
+  }
 
   const L = (i) => (el) => (layers.current[i] = el)
 
   return (
     <div className="pb-root">
       <Defs />
-      {phase === 'intro' ? (
+      {phase !== 'unbox' ? (
         <>
           <div className="pb-stage">
             <Layer depth={0.06} layerRef={L(0)}><Sky /></Layer>
@@ -350,15 +402,18 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
               <Cabin doorRef={doorRef} personRef={personRef} armRef={armRef} />
             </Layer>
             <SnowLayer n={40} size={4.5} speed={9} seed={11} />
-            <Layer depth={1.25} layerRef={L(4)}><Mailbox lidRef={lidRef} lidFaceRef={lidFaceRef} letterRef={letterRef} /></Layer>
+            <Layer depth={1.25} layerRef={L(4)}>
+              <Mailbox lidRef={lidRef} lidFaceRef={lidFaceRef} letterRef={letterRef} lockRef={lockRef} shackleRef={shackleRef} />
+            </Layer>
             <SnowLayer n={14} size={14} speed={6} seed={23} blur={0.6} flake />
           </div>
           {/* 紙紋：整張畫面蓋一層，不跟鏡頭動 */}
           <div className="pb-paper" />
+          {phase === 'lock' && <LockTag onUnlock={unlock} />}
           <div ref={fadeRef} className="proto-fade" />
         </>
       ) : (
-        <Unbox onReplay={onReplay} />
+        <Unbox letter={letter} onReplay={onReplay} />
       )}
     </div>
   )

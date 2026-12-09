@@ -84,26 +84,84 @@ body { font-family: 'Huninn', system-ui, sans-serif; color: #fff8ec; -webkit-tap
 @keyframes ub-breathe { 50% { opacity: 0.45; } }
 .ub-seal { animation: ub-pulse 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes ub-pulse { 50% { transform: scale(1.07); } }
-.ub-card-wrap { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 24px; z-index: 6; }
-.ub-card {
-  position: relative; width: min(86vw, 400px); padding: 44px 30px 34px; border-radius: 4px;
-  background: #f4ecdc; color: #2b2230; font-family: 'LXGW WenKai TC', serif; line-height: 32px; font-size: 17px;
-  box-shadow: 0 14px 40px rgba(5, 10, 30, 0.45);
-  /* 信紙的橫線 */
-  background-image: repeating-linear-gradient(transparent 0 31px, rgba(185, 194, 220, 0.6) 31px 32px);
-  background-position: 0 44px;
+.ub-replay {
+  border: 1px solid rgba(244, 236, 220, 0.5); background: transparent; color: #f4ecdc;
+  padding: 8px 18px; border-radius: 999px; cursor: pointer; font-size: 14px;
 }
-.ub-card-top {
-  position: absolute; left: 0; right: 0; top: 0; height: 14px; border-radius: 4px 4px 0 0;
+
+.ub-scroll { overflow-y: auto; justify-content: flex-start; -webkit-overflow-scrolling: touch; }
+.ub-open { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 72px 0 60px; z-index: 6; animation: proto-fade 0.4s ease both; }
+.ub-page { display: block; border-radius: 3px; box-shadow: 0 14px 40px rgba(5, 10, 30, 0.45); }
+.ub-creased { position: relative; }
+/* 攤開後留下的摺痕 */
+.ub-creased::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(transparent calc(33.33% - 1px), rgba(60, 40, 30, 0.12) calc(33.33% - 1px), rgba(255, 255, 255, 0.35) calc(33.33% + 1px), transparent calc(33.33% + 2px)),
+    linear-gradient(transparent calc(66.66% - 1px), rgba(60, 40, 30, 0.12) calc(66.66% - 1px), rgba(255, 255, 255, 0.35) calc(66.66% + 1px), transparent calc(66.66% + 2px));
+}
+.ub-paper {
+  position: relative; box-sizing: border-box; padding: 44px 26px 30px; border-radius: 3px;
+  background: #f4ecdc repeating-linear-gradient(transparent 0 31px, rgba(185, 194, 220, 0.6) 31px 32px) 0 44px;
+  color: #2b2230; font-family: 'LXGW WenKai TC', serif; font-size: 17px; line-height: 32px;
+  box-shadow: 0 14px 40px rgba(5, 10, 30, 0.45);
+}
+.ub-paper-top {
+  position: absolute; left: 0; right: 0; top: 0; height: 14px; border-radius: 3px 3px 0 0;
   background:
     repeating-linear-gradient(90deg, transparent 0 5px, rgba(142, 42, 46, 0.7) 5px 9px, transparent 9px 14px),
     repeating-linear-gradient(0deg, transparent 0 5px, rgba(142, 42, 46, 0.7) 5px 9px, transparent 9px 14px),
     #b8393a;
 }
-.ub-card h2 { margin: 0; font-size: 21px; font-weight: normal; line-height: 32px; }
-.ub-card p { margin: 0; }
-.ub-sign { text-align: right; margin-top: 32px !important; }
-.ub-replay {
-  border: 1px solid rgba(244, 236, 220, 0.5); background: transparent; color: #f4ecdc;
-  padding: 8px 18px; border-radius: 999px; cursor: pointer; font-size: 14px;
+.ub-paper h2 { margin: 0; font-size: 20px; font-weight: normal; line-height: 32px; }
+.ub-paper p { margin: 0; }
+.ub-paper-body { white-space: pre-wrap; }
+.ub-sign, .ub-date { text-align: right; }
+.ub-sign { margin-top: 32px !important; }
+
+/* ── 摺起來的信 ── */
+.fl-wrap { display: flex; flex-direction: column; align-items: center; perspective: 1400px; z-index: 6; }
+.fl { position: relative; transform-style: preserve-3d; cursor: pointer; }
+.fl-mid, .fl-panel { position: absolute; left: 0; width: 100%; }
+.fl-mid { top: 0; height: 100%; overflow: hidden; border-radius: 2px; box-shadow: 0 16px 40px rgba(5, 10, 30, 0.45); }
+.fl-panel { transform-style: preserve-3d; }
+.fl-face { position: absolute; inset: 0; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.fl-mid > .fl-face { -webkit-backface-visibility: visible; backface-visibility: visible; }
+/* 信紙背面：空白的米色紙＋一點陰影 */
+.fl-back {
+  transform: rotateX(180deg); border-radius: 2px;
+  background: linear-gradient(180deg, #f7f0e2, #ece2cd);
+  box-shadow: inset 0 0 0 1px rgba(185, 175, 150, 0.6), 0 2px 6px rgba(5, 10, 30, 0.25);
 }
+.fl-hint { position: absolute; top: calc(100% + 18px); white-space: nowrap; }
+.fl-wrap { position: relative; }
+
+/* ── 信箱密碼吊牌 ── */
+.lt-tag {
+  position: absolute; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); z-index: 8;
+  width: min(84vw, 330px); margin-left: calc(min(84vw, 330px) / -2);
+  padding: 26px 22px 20px; border-radius: 10px 10px 14px 14px; text-align: center;
+  background: #f4ecdc; color: #2b2230; box-shadow: 0 12px 34px rgba(5, 10, 30, 0.5);
+  border-top: 10px solid #b8393a;
+  animation: lt-in 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.lt-shake { animation: lt-shake 0.45s ease both; }
+@keyframes lt-in { from { transform: translateY(40px) rotate(-3deg); opacity: 0; } }
+@keyframes lt-shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.lt-hole {
+  position: absolute; top: -4px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%;
+  background: #16244f; box-shadow: inset 0 0 0 2px #e3aa3e;
+}
+.lt-title { margin: 4px 0 2px; font-family: 'LXGW WenKai TC', serif; font-size: 20px; }
+.lt-msg { margin: 0 0 12px; font-size: 14px; opacity: 0.7; }
+.lt-bad { color: #b8393a; opacity: 1; }
+.lt-tag input {
+  width: 100%; box-sizing: border-box; padding: 10px 12px; border: 2px dashed #55683c; border-radius: 8px;
+  background: #fffaf0; font: 22px/1.2 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: 0.3em; text-align: center; color: #2b2230;
+}
+.lt-tag input:focus { outline: none; border-style: solid; }
+.lt-tag button {
+  margin-top: 12px; padding: 10px 34px; border: 0; border-radius: 999px; font-size: 17px; cursor: pointer;
+  background: #b8393a; color: #f4ecdc;
+}
+.lt-tag button:disabled { opacity: 0.45; cursor: default; }

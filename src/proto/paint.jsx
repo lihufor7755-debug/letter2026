@@ -17,17 +17,6 @@ export function Defs() {
   return (
     <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
       <defs>
-        <filter id="gouache" filterUnits="userSpaceOnUse" x="-250" y="-250" width="900" height="1400">
-          <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="4" result="warp" />
-          <feDisplacementMap in="SourceGraphic" in2="warp" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="rough" />
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="9" result="grain" />
-          <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.12  0 0 0 0 0.08  0 0 0 0 0.1  0 0 0 0.75 -0.42" result="specks" />
-          <feComposite in="specks" in2="rough" operator="in" result="specksIn" />
-          <feMerge>
-            <feMergeNode in="rough" />
-            <feMergeNode in="specksIn" />
-          </feMerge>
-        </filter>
         {/* 紅綠格紋（外套） */}
         <pattern id="plaid-red" width="8" height="8" patternUnits="userSpaceOnUse">
           <rect width="8" height="8" fill={C.red} />
