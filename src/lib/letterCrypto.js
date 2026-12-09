@@ -59,3 +59,24 @@ export async function decryptJson(key, file) {
 
 /** 密碼格式：8 碼英數（大小寫＋數字） */
 export const PASSWORD_PATTERN = /^[A-Za-z0-9]{8}$/
+
+/**
+ * 通關密語正規化：去頭尾空白、全形轉半形（NFKC）、英文轉小寫
+ * 例：「 ＡＢＣ　七號月台 」→「abc 七號月台」
+ */
+export function normalizePassphrase(s) {
+  return String(s).normalize('NFKC').trim().toLowerCase()
+}
+
+/** 由通關密語導出彩蛋金鑰（第二把鑰匙）。salt 加上信件 ID，每封信各自不同 */
+export async function deriveEggKey(passphrase, letterId) {
+  const base = await subtle.importKey('raw', enc.encode(normalizePassphrase(passphrase)), 'PBKDF2', false, ['deriveKey'])
+  const salt = new Uint8Array([...b64decode(config.salt), ...enc.encode('egg:' + letterId)])
+  return subtle.deriveKey(
+    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: config.iterations },
+    base,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  )
+}

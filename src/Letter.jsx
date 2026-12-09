@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { track } from './lib/track.js'
+import Egg from './Egg.jsx'
 
 // 卡片固定排版：上方收信人名字、中間內文、下方署名＋日期
 // 暫時做法：內文只支援純文字＋換行；字體與裝飾在後續階段加上。
@@ -22,6 +23,7 @@ export default function Letter({ letter, onBack }) {
           <div className="letter-date">{letter.date}</div>
         </footer>
       </article>
+      {letter.egg && <Egg letterId={letter.id} egg={letter.egg} />}
       <div className="receipt">
         {receipt === 'sent' ? (
           <p className="receipt-done">已經告訴寄信人你收到了，謝謝 💌</p>

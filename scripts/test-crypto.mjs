@@ -12,3 +12,12 @@ const file = await encryptJson(a.key, { hello: '世界' })
 assert.deepEqual(await decryptJson(a2.key, file), { hello: '世界' })
 await assert.rejects(decryptJson(b.key, file))
 console.log('✅ 加解密自我檢查通過')
+
+// 通關密語：正規化後要能對上
+import { deriveEggKey, normalizePassphrase } from '../src/lib/letterCrypto.js'
+assert.equal(normalizePassphrase('  ＡＢＣ七號月台　'), 'abc七號月台')
+const egg = await encryptJson(await deriveEggKey('七號月台', a.id), { text: '彩蛋' })
+assert.deepEqual(await decryptJson(await deriveEggKey(' 七號月台 ', a.id), egg), { text: '彩蛋' })
+await assert.rejects(decryptJson(await deriveEggKey('八號月台', a.id), egg))
+await assert.rejects(decryptJson(await deriveEggKey('七號月台', b.id), egg)) // 換一封信就對不上
+console.log('✅ 通關密語自我檢查通過')

@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync, readdirSync, unlinkSync, mkdirSync, exists
 import { randomInt } from 'node:crypto'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { deriveFromPassword, encryptJson, PASSWORD_PATTERN } from '../src/lib/letterCrypto.js'
+import { deriveFromPassword, deriveEggKey, encryptJson, normalizePassphrase, PASSWORD_PATTERN } from '../src/lib/letterCrypto.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const inputName = process.argv[2] || 'friends.local.json'
@@ -51,6 +51,8 @@ friends.forEach((f, i) => {
     generated++
   }
   if (!PASSWORD_PATTERN.test(f.password)) fail(`${label}的密碼「${f.password}」不是 8 碼英數。建議清空讓程式自動產生。`)
+  if (f.passphrase && !normalizePassphrase(f.passphrase)) f.passphrase = ''
+  if (f.passphrase && !f.eggContent) fail(`${label}有通關密語，但沒有填 eggContent（答對後出現的那句話）。`)
   if (seen.has(f.password)) fail(`${label}的密碼和別人重複了。`)
   seen.add(f.password)
 })
@@ -71,7 +73,7 @@ const rows = []
 const ids = []
 for (const f of friends) {
   const { id, key } = await deriveFromPassword(f.password)
-  // 放進加密檔的內容：不含 password；通關密語彩蛋在第 4 階段才會加上（巢狀加密）
+  // 放進加密檔的內容：不含 password 和通關密語；彩蛋內容再用通關密語加密一層（巢狀加密）
   const payload = {
     name: f.name,
     letter: f.letter,
@@ -79,9 +81,12 @@ for (const f of friends) {
     date: f.date || '',
     decorations: f.decorations || [],
   }
+  if (f.passphrase) {
+    payload.egg = await encryptJson(await deriveEggKey(f.passphrase, id), { text: f.eggContent })
+  }
   writeFileSync(resolve(outDir, `${id}.json`), JSON.stringify(await encryptJson(key, payload)) + '\n')
   ids.push([id, f.name])
-  rows.push({ 名字: f.name, 密碼: f.password, 信件ID: id.slice(0, 12) + '…' })
+  rows.push({ 名字: f.name, 密碼: f.password, 彩蛋: f.passphrase ? '有' : '—', 信件ID: id.slice(0, 12) + '…' })
 }
 console.table(rows)
 
