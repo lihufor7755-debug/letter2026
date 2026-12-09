@@ -4,23 +4,15 @@
 //   2. 整張畫面蓋一層紙紋
 //   3. 暖灰配色、格紋、一坨一坨的雪
 // 每一層有自己的「深度」，鏡頭推近時近的層放大、移動得比遠的多，就有立體感。
-// 故事和 A 一樣：雪夜遠景 → 推近小屋 → 門打開、有人出來招手 → 轉向信箱 → 信浮出來 → 淡出
-import { useEffect, useMemo, useRef } from 'react'
+// 故事：雪夜遠景 → 推近小屋 → 門打開、有人出來招手 → 轉向信箱 → 信飛出來 → 淡出 → 互動拆信（Unbox.jsx）
+import { useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
+import { C, Defs, Flake, SnowLayer, rng } from './paint.jsx'
+import Unbox from './Unbox.jsx'
 
 // 世界座標：400 × 800（直式）。舞台固定 1:2，蓋滿螢幕。
 const W = 400
 const H = 800
-
-// 配色（參考復古聖誕插畫：深藍夜、橄欖綠、磚紅、芥末黃、奶油白）
-const C = {
-  night0: '#16244f', night1: '#23386f', night2: '#3d5590',
-  cream: '#f4ecdc', creamShade: '#d9d6e4', snowShade: '#b9c2dc',
-  mtn1: '#2f4278', mtn2: '#41598f',
-  olive: '#55683c', oliveDark: '#3d4f30', pine: '#2f4a3a',
-  red: '#b8393a', redDark: '#8e2a2e', mustard: '#e3aa3e', glow: '#f6cf73',
-  wood: '#8a4e33', woodDark: '#6a3826', ink: '#2b2230', skin: '#f2c9a8', cheek: '#e8786a',
-}
 
 function Layer({ depth, children, layerRef }) {
   return (
@@ -29,67 +21,6 @@ function Layer({ depth, children, layerRef }) {
         <g filter="url(#gouache)">{children}</g>
       </svg>
     </div>
-  )
-}
-
-// 共用的濾鏡與圖樣（放在一個看不見的 svg 裡，其他 svg 用 url(#id) 引用）
-function Defs() {
-  return (
-    <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
-      <defs>
-        <filter id="gouache" filterUnits="userSpaceOnUse" x="-250" y="-250" width="900" height="1400">
-          <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="4" result="warp" />
-          <feDisplacementMap in="SourceGraphic" in2="warp" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="rough" />
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="9" result="grain" />
-          <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.12  0 0 0 0 0.08  0 0 0 0 0.1  0 0 0 0.75 -0.42" result="specks" />
-          <feComposite in="specks" in2="rough" operator="in" result="specksIn" />
-          <feMerge>
-            <feMergeNode in="rough" />
-            <feMergeNode in="specksIn" />
-          </feMerge>
-        </filter>
-        {/* 紅綠格紋（外套） */}
-        <pattern id="plaid-red" width="8" height="8" patternUnits="userSpaceOnUse">
-          <rect width="8" height="8" fill={C.red} />
-          <rect width="8" height="2.4" y="2.8" fill={C.redDark} opacity="0.7" />
-          <rect width="2.4" height="8" x="2.8" fill={C.redDark} opacity="0.7" />
-          <rect width="8" height="0.6" y="6.8" fill={C.cream} opacity="0.55" />
-          <rect width="0.6" height="8" x="6.8" fill={C.cream} opacity="0.55" />
-        </pattern>
-        {/* 奶油白＋紅條紋（圍巾） */}
-        <pattern id="stripe" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(80)">
-          <rect width="4" height="4" fill={C.cream} />
-          <rect width="1.3" height="4" fill={C.red} opacity="0.8" />
-        </pattern>
-        {/* 紅底金星（信箱） */}
-        <pattern id="star-red" width="18" height="18" patternUnits="userSpaceOnUse">
-          <rect width="18" height="18" fill={C.red} />
-          <path d="M0 9h18M9 0v18" stroke={C.redDark} strokeWidth="2.2" opacity="0.6" />
-          <path d="M9 6.2l0.9 1.9 2.1 0.3-1.5 1.5 0.4 2.1-1.9-1-1.9 1 0.4-2.1-1.5-1.5 2.1-0.3z" fill={C.mustard} />
-        </pattern>
-        {/* 信封邊的格紋 */}
-        <pattern id="plaid-green" width="6" height="6" patternUnits="userSpaceOnUse">
-          <rect width="6" height="6" fill={C.cream} />
-          <rect width="6" height="2" y="2" fill={C.olive} opacity="0.75" />
-          <rect width="2" height="6" x="2" fill={C.olive} opacity="0.55" />
-          <rect width="6" height="0.5" y="5" fill={C.red} />
-        </pattern>
-      </defs>
-    </svg>
-  )
-}
-
-function rng(seed) {
-  let s = seed
-  return () => ((s = (s * 16807) % 2147483647) / 2147483647)
-}
-
-// 手繪小雪花（米字）
-function Flake({ x, y, r, o = 1, cls }) {
-  return (
-    <g transform={`translate(${x} ${y})`} stroke={C.cream} strokeWidth={r * 0.28} strokeLinecap="round" opacity={o} className={cls}>
-      <path d={`M${-r} 0H${r}M0 ${-r}V${r}M${-r * 0.7} ${-r * 0.7}L${r * 0.7} ${r * 0.7}M${-r * 0.7} ${r * 0.7}L${r * 0.7} ${-r * 0.7}`} />
-    </g>
   )
 }
 
@@ -196,33 +127,45 @@ function Cabin({ doorRef, personRef, armRef }) {
         {/* 門洞（暖光） */}
         <rect x="-15" y="-52" width="30" height="52" fill={C.glow} />
         <rect x="-15" y="-52" width="30" height="52" fill={C.mustard} opacity="0.35" />
-        {/* 人：紅格紋外套、條紋圍巾、紅臉頰 */}
-        <g ref={personRef} opacity="0">
-          <path d="M-12 0 Q-13 -16 -9 -26 Q0 -31 9 -26 Q13 -16 12 0Z" fill="url(#plaid-red)" />
-          <path d="M-5 0 L-5 4 M5 0 L5 4" stroke={C.ink} strokeWidth="3.2" strokeLinecap="round" />
-          <circle cx="0" cy="-35" r="8" fill={C.skin} />
-          <path d="M-8.5 -36 Q-9 -46 0 -46 Q9 -46 8.5 -36 Q6 -41 0 -41 Q-6 -41 -8.5 -36Z" fill={C.ink} />
-          <path d="M-8 -39 Q0 -53 8 -39Z" fill={C.olive} />
-          <rect x="-8.5" y="-41" width="17" height="3.4" rx="1.5" fill={C.cream} />
-          <circle cx="3" cy="-52" r="3" fill={C.cream} />
-          <circle cx="-4.6" cy="-32.5" r="1.8" fill={C.cheek} opacity="0.75" />
-          <circle cx="4.6" cy="-32.5" r="1.8" fill={C.cheek} opacity="0.75" />
-          <path d="M-4 -35.5 Q-3 -34.5 -2 -35.5 M2 -35.5 Q3 -34.5 4 -35.5" stroke={C.ink} strokeWidth="0.8" fill="none" strokeLinecap="round" />
-          <path d="M-1.5 -31.2 Q0 -30 1.5 -31.2" stroke={C.ink} strokeWidth="0.7" fill="none" />
-          <path d="M-9 -28 Q0 -23 9 -28 L9 -25 Q0 -20 -9 -25Z" fill="url(#stripe)" />
-          <path d="M5 -25 L7 -14 L10.5 -15 L8 -25Z" fill="url(#stripe)" />
-          <path d="M-9 -22 Q-13 -15 -13.5 -9" stroke={C.redDark} strokeWidth="5" strokeLinecap="round" fill="none" />
-          <circle cx="-13.5" cy="-8" r="2.8" fill={C.red} />
-          <g ref={armRef}>
-            <path d="M9 -22 Q14 -28 17 -34" stroke={C.redDark} strokeWidth="5" strokeLinecap="round" fill="none" />
-            <circle cx="18" cy="-36" r="2.9" fill={C.red} />
-          </g>
-        </g>
-        {/* 門（深綠，以左邊為軸打開） */}
+        {/* 門（深綠）：往屋內打開，所以打開後只剩左邊一條 */}
         <g ref={doorRef}>
           <rect x="-15" y="-52" width="30" height="52" rx="1" fill={C.pine} />
           <path d="M-15 -36h30M-15 -18h30" stroke="#22382c" strokeWidth="1.4" />
           <circle cx="9" cy="-24" r="1.9" fill={C.mustard} />
+        </g>
+        {/* 人：紅格紋大衣、條紋圍巾、紅臉頰。一開始站在門裡（比門矮），之後走到門前的雪地上 */}
+        <g ref={personRef} opacity="0">
+          <ellipse cx="0" cy="1.5" rx="13" ry="2.6" fill={C.snowShade} opacity="0.8" />
+          <g transform="scale(0.8)">
+            {/* 靴子、腿 */}
+            <path d="M-6 -6 V-1 M5 -6 V-1" stroke={C.ink} strokeWidth="3.4" />
+            <ellipse cx="-6.5" cy="0" rx="3.6" ry="2" fill={C.ink} />
+            <ellipse cx="5.5" cy="0" rx="3.6" ry="2" fill={C.ink} />
+            {/* 大衣 */}
+            <path d="M-8 -30 Q-10 -18 -13 -7 Q0 -3 13 -7 Q10 -18 8 -30 Q0 -33 -8 -30Z" fill="url(#plaid-red)" stroke={C.redDark} strokeWidth="1" />
+            <path d="M0 -29 V-6" stroke={C.redDark} strokeWidth="0.8" />
+            {/* 左手（垂著） */}
+            <path d="M-8 -27 Q-12 -19 -12.5 -13" stroke={C.redDark} strokeWidth="4.6" strokeLinecap="round" fill="none" />
+            <circle cx="-12.6" cy="-11.6" r="2.6" fill={C.red} />
+            {/* 頭 */}
+            <circle cx="0" cy="-39" r="8" fill={C.skin} />
+            <path d="M-8.3 -39 Q-8.6 -48 0 -48.5 Q8.6 -48 8.3 -39 Q6 -44 0 -44 Q-6 -44 -8.3 -39Z" fill={C.ink} />
+            <path d="M-7.6 -43 Q0 -57 7.6 -43Z" fill={C.olive} />
+            <rect x="-8.4" y="-45" width="16.8" height="3.4" rx="1.6" fill={C.cream} />
+            <circle cx="2" cy="-55" r="2.8" fill={C.cream} />
+            <circle cx="-4.6" cy="-36.4" r="1.8" fill={C.cheek} opacity="0.75" />
+            <circle cx="4.6" cy="-36.4" r="1.8" fill={C.cheek} opacity="0.75" />
+            <path d="M-4 -39.5 Q-3 -38.5 -2 -39.5 M2 -39.5 Q3 -38.5 4 -39.5" stroke={C.ink} strokeWidth="0.8" fill="none" strokeLinecap="round" />
+            <path d="M-1.5 -35.2 Q0 -34 1.5 -35.2" stroke={C.ink} strokeWidth="0.7" fill="none" />
+            {/* 圍巾 */}
+            <path d="M-8 -32 Q0 -27.5 8 -32 L8.4 -28.6 Q0 -24 -8.4 -28.6Z" fill="url(#stripe)" />
+            <path d="M3.5 -28 L4.5 -18 L8 -18.6 L7 -28.5Z" fill="url(#stripe)" />
+            {/* 右手（招手） */}
+            <g ref={armRef}>
+              <path d="M7.5 -27 Q12.5 -32 15 -39" stroke={C.redDark} strokeWidth="4.6" strokeLinecap="round" fill="none" />
+              <circle cx="15.6" cy="-41" r="2.7" fill={C.red} />
+            </g>
+          </g>
         </g>
         {/* 窗：暖光＋窗格＋窗台上的雪 */}
         {[-48, 48].map((x) => (
@@ -267,50 +210,47 @@ function Cabin({ doorRef, personRef, armRef }) {
   )
 }
 
-function Mailbox({ lidRef, letterRef }) {
+function Mailbox({ lidRef, lidFaceRef, letterRef }) {
+  // 正面看的信箱：拱形箱身，中間是投信口（蓋子以底邊為軸往前翻下來），信從投信口朝鏡頭飛出來
+  const arch = (w, top, bottom = -68) => `M${-w} ${bottom} L${-w} ${top + w * 0.75} Q${-w} ${top} 0 ${top} Q${w} ${top} ${w} ${top + w * 0.75} L${w} ${bottom}Z`
   return (
     <>
       <path d="M-200 790 Q150 700 620 760 L620 1100 L-200 1100Z" fill={C.cream} />
       <path d="M180 770 Q300 740 440 760" stroke={C.snowShade} strokeWidth="4" fill="none" strokeLinecap="round" />
       <g transform="translate(318 735)">
-        <rect x="-5" y="-70" width="10" height="75" fill={C.woodDark} />
-        <path d="M-14 2 Q0 -8 14 2 Q0 8 -14 2Z" fill={C.cream} />
-        {/* 信：格紋信封邊＋紅蠟封，藏在箱子後面 */}
-        <g ref={letterRef} opacity="0">
-          <rect x="-28" y="-110" width="56" height="36" rx="2" fill="url(#plaid-green)" />
-          <rect x="-24" y="-106" width="48" height="28" rx="1" fill={C.cream} />
-          <path d="M-24 -106 L0 -88 L24 -106" fill="none" stroke={C.creamShade} strokeWidth="1.4" />
-          <circle cx="0" cy="-89" r="5.5" fill={C.red} />
-          <circle cx="0" cy="-89" r="3" fill="none" stroke={C.redDark} strokeWidth="1" />
-        </g>
-        {/* 箱身：紅底金星 */}
-        <path d="M-30 -70 L-30 -100 Q-30 -122 0 -122 Q30 -122 30 -100 L30 -70Z" fill="url(#star-red)" />
-        <path d="M-33 -101 Q-34 -126 0 -128 Q34 -126 33 -101 Q24 -95 16 -103 Q8 -96 0 -104 Q-8 -96 -16 -103 Q-24 -95 -33 -101Z" fill={C.cream} />
-        {/* 旗子 */}
-        <rect x="30" y="-108" width="4" height="30" fill={C.mustard} />
-        <path d="M30 -108 L48 -104 L30 -98Z" fill={C.mustard} />
-        {/* 前蓋（以底邊為軸往下翻） */}
+        {/* 木柱＋底下的雪堆 */}
+        <rect x="-5" y="-70" width="10" height="74" fill={C.woodDark} />
+        <path d="M-5 -60h10M-5 -40h10M-5 -20h10" stroke={C.wood} strokeWidth="1" />
+        <path d="M-18 3 Q-10 -6 0 -3 Q10 -7 18 3 Q0 8 -18 3Z" fill={C.cream} />
+        {/* 旗子（右側，立起來＝有信） */}
+        <rect x="31" y="-104" width="3.4" height="30" rx="1" fill={C.woodDark} />
+        <path d="M34 -104 L48 -100 L34 -95Z" fill={C.mustard} />
+        {/* 箱身 */}
+        <path d={arch(31, -122)} fill={C.red} stroke={C.redDark} strokeWidth="1.6" />
+        <path d={arch(27, -117, -72)} fill="none" stroke={C.mustard} strokeWidth="1" strokeDasharray="2.5 2.5" opacity="0.9" />
+        <rect x="-32" y="-72" width="64" height="5" rx="1.5" fill={C.redDark} />
+        {[[-25, -80], [25, -80], [-24, -103], [24, -103]].map(([x, y], i) => (
+          <path key={i} transform={`translate(${x} ${y}) scale(0.55)`} d="M0 -6l1.8 3.8 4.2 0.6-3 3 0.7 4.2-3.7-2-3.7 2 0.7-4.2-3-3 4.2-0.6z" fill={C.mustard} />
+        ))}
+        {/* 投信口（裡面暗暗的） */}
+        <path d={arch(18, -108, -76)} fill="#3a1f2a" />
+        {/* 前蓋 */}
         <g ref={lidRef}>
-          <path d="M-22 -70 L-22 -98 Q-22 -114 0 -114 Q22 -114 22 -98 L22 -70Z" fill={C.redDark} />
-          <path d="M-22 -70 L-22 -98 Q-22 -114 0 -114 Q22 -114 22 -98 L22 -70Z" fill="none" stroke={C.mustard} strokeWidth="1.2" strokeDasharray="3 3" />
-          <circle cx="0" cy="-90" r="3" fill={C.mustard} />
+          <path ref={lidFaceRef} d={arch(18.5, -109, -76)} fill={C.redDark} />
+          <path d="M-8 -96 h16" stroke={C.mustard} strokeWidth="2" strokeLinecap="round" />
+        </g>
+        {/* 雪帽 */}
+        <path d="M-29 -110 Q-24 -128 0 -128.5 Q24 -128 29 -110 Q24 -108 19 -112.5 Q12 -107 5 -112.5 Q-3 -107 -10 -112.5 Q-18 -107 -23 -112.5 Q-26 -109 -29 -110Z" fill={C.cream} />
+        {/* 信：從投信口飛出來 */}
+        <g ref={letterRef} opacity="0">
+          <rect x="-22" y="-103" width="44" height="29" rx="2" fill="url(#plaid-green)" />
+          <rect x="-18.5" y="-99.5" width="37" height="22" rx="1" fill={C.cream} />
+          <path d="M-18.5 -99.5 L0 -86 L18.5 -99.5" fill="none" stroke={C.creamShade} strokeWidth="1.2" />
+          <circle cx="0" cy="-86.5" r="4.4" fill={C.red} />
+          <circle cx="0" cy="-86.5" r="2.4" fill="none" stroke={C.redDark} strokeWidth="0.8" />
         </g>
       </g>
     </>
-  )
-}
-
-function SnowLayer({ n, size, speed, seed, blur = 0, flake = false }) {
-  const flakes = useMemo(() => {
-    const r = rng(seed)
-    return Array.from({ length: n }, () => ({ l: r() * 100, d: -r() * speed, x: (r() - 0.5) * 40, o: 0.55 + r() * 0.45 }))
-  }, [n, speed, seed])
-  return (
-    <div className={'pb-snow' + (flake ? ' pb-snow-flake' : '')} style={{ filter: blur ? `blur(${blur}px)` : undefined }}>
-      {flakes.map((f, i) => (
-        <i key={i} style={{ left: `${f.l}%`, width: size, height: size, opacity: f.o, animationDuration: `${speed}s`, animationDelay: `${f.d}s`, '--dx': `${f.x}px` }} />
-      ))}
-    </div>
   )
 }
 
@@ -323,16 +263,17 @@ const SHOTS = {
   letter: { zoom: 3.4, x: 318, y: 560 },
 }
 
-export default function ProtoB({ onDone }) {
+export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
+  const [phase, setPhase] = useState('intro') // intro（開場動畫）→ unbox（互動拆信）
   const layers = useRef([])
   const fadeRef = useRef()
   const doorRef = useRef()
   const personRef = useRef()
   const armRef = useRef()
   const lidRef = useRef()
+  const lidFaceRef = useRef()
   const letterRef = useRef()
-  const doneRef = useRef(onDone)
-  doneRef.current = onDone
+  const tlRef = useRef()
 
   useEffect(() => {
     const cam = { ...SHOTS.wide }
@@ -357,44 +298,68 @@ export default function ProtoB({ onDone }) {
     gsap.set(personRef.current, { transformOrigin: '50% 100%' })
     gsap.set(letterRef.current, { transformOrigin: '50% 50%' })
 
-    const tl = gsap.timeline({ delay: 0.4, onComplete: () => doneRef.current() })
+    const tl = gsap.timeline({ delay: 0.4, onComplete: () => setPhase('unbox') })
+    tlRef.current = tl
     tl.to(cam, to(SHOTS.cabin, { duration: 5, ease: 'power2.inOut' }))
       .to(cam, to(SHOTS.door, { duration: 1.8, ease: 'power1.inOut' }))
-      .to(doorRef.current, { scaleX: -0.35, duration: 1, ease: 'back.out(1.4)' }, '-=0.5')
+      // 門往屋內打開
+      .to(doorRef.current, { scaleX: 0.16, duration: 0.9, ease: 'power2.out' }, '-=0.5')
       .to(personRef.current, { opacity: 1, duration: 0.3 }, '<0.2')
-      .fromTo(personRef.current, { scale: 0.85, y: -2 }, { scale: 1.15, y: 10, duration: 1.4, ease: 'power1.out' }, '<')
+      // 從門裡走到門前雪地（越近越大）
+      .fromTo(personRef.current, { scale: 0.9, y: -1 }, { scale: 1.3, y: 14, duration: 1.5, ease: 'power1.inOut' }, '<')
       .to(armRef.current, { rotation: -35, duration: 0.28, yoyo: true, repeat: 7, ease: 'sine.inOut' })
       .to(cam, to(SHOTS.cabin, { duration: 1.6, ease: 'power1.inOut' }), '<')
       .to(cam, to(SHOTS.mailbox, { duration: 2.4, ease: 'power2.inOut' }), '+=0.2')
-      .to(lidRef.current, { scaleY: -0.25, duration: 0.8, ease: 'back.out(1.6)' }, '-=0.4')
-      .to(letterRef.current, { opacity: 1, duration: 0.2 })
-      .fromTo(letterRef.current, { y: 30 }, { y: -62, duration: 1.6, ease: 'power2.out' }, '<')
-      .to(letterRef.current, { rotation: -6, duration: 1.4, ease: 'sine.inOut' }, '<')
-      .to(cam, to(SHOTS.letter, { duration: 1.8, ease: 'power2.inOut' }), '<0.3')
-      .to(fadeRef.current, { opacity: 1, duration: 0.9, ease: 'power1.in' }, '-=0.5')
+      // 信箱蓋往前翻下來（翻到一半換成內側的顏色）
+      .to(lidRef.current, { scaleY: 0, duration: 0.3, ease: 'power1.in' }, '-=0.4')
+      .set(lidFaceRef.current, { attr: { fill: C.red } })
+      .to(lidRef.current, { scaleY: -0.45, duration: 0.4, ease: 'back.out(2)' })
+      // 信從投信口飛出來
+      .set(letterRef.current, { opacity: 1, scale: 0.3 })
+      .to(letterRef.current, { scale: 1, y: -58, rotation: -5, duration: 1.5, ease: 'power2.out' })
+      .to(cam, to(SHOTS.letter, { duration: 1.8, ease: 'power2.inOut' }), '<0.2')
+      .to(fadeRef.current, { opacity: 1, duration: 0.8, ease: 'power1.in' }, '-=0.4')
     return () => tl.kill()
   }, [])
+
+  // 跳過：直接到拆信
+  useEffect(() => {
+    if (skipped && phase === 'intro') {
+      tlRef.current?.kill()
+      setPhase('unbox')
+    }
+  }, [skipped, phase])
+
+  useEffect(() => {
+    if (phase === 'unbox') onIntroEnd?.()
+  }, [phase, onIntroEnd])
 
   const L = (i) => (el) => (layers.current[i] = el)
 
   return (
     <div className="pb-root">
       <Defs />
-      <div className="pb-stage">
-        <Layer depth={0.06} layerRef={L(0)}><Sky /></Layer>
-        <Layer depth={0.25} layerRef={L(1)}><Mountains /></Layer>
-        <SnowLayer n={50} size={2} speed={14} seed={3} />
-        <Layer depth={0.55} layerRef={L(2)}><Forest /></Layer>
-        <Layer depth={1} layerRef={L(3)}>
-          <Cabin doorRef={doorRef} personRef={personRef} armRef={armRef} />
-        </Layer>
-        <SnowLayer n={40} size={4.5} speed={9} seed={11} />
-        <Layer depth={1.25} layerRef={L(4)}><Mailbox lidRef={lidRef} letterRef={letterRef} /></Layer>
-        <SnowLayer n={14} size={14} speed={6} seed={23} blur={0.6} flake />
-      </div>
-      {/* 紙紋：整張畫面蓋一層，不跟鏡頭動 */}
-      <div className="pb-paper" />
-      <div ref={fadeRef} className="proto-fade" />
+      {phase === 'intro' ? (
+        <>
+          <div className="pb-stage">
+            <Layer depth={0.06} layerRef={L(0)}><Sky /></Layer>
+            <Layer depth={0.25} layerRef={L(1)}><Mountains /></Layer>
+            <SnowLayer n={50} size={2} speed={14} seed={3} />
+            <Layer depth={0.55} layerRef={L(2)}><Forest /></Layer>
+            <Layer depth={1} layerRef={L(3)}>
+              <Cabin doorRef={doorRef} personRef={personRef} armRef={armRef} />
+            </Layer>
+            <SnowLayer n={40} size={4.5} speed={9} seed={11} />
+            <Layer depth={1.25} layerRef={L(4)}><Mailbox lidRef={lidRef} lidFaceRef={lidFaceRef} letterRef={letterRef} /></Layer>
+            <SnowLayer n={14} size={14} speed={6} seed={23} blur={0.6} flake />
+          </div>
+          {/* 紙紋：整張畫面蓋一層，不跟鏡頭動 */}
+          <div className="pb-paper" />
+          <div ref={fadeRef} className="proto-fade" />
+        </>
+      ) : (
+        <Unbox onReplay={onReplay} />
+      )}
     </div>
   )
 }

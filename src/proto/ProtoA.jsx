@@ -347,8 +347,11 @@ function World({ onDone, fadeRef }) {
   )
 }
 
-export default function ProtoA({ onDone }) {
+export default function ProtoA({ onDone, skipped }) {
   const fadeRef = useRef()
+  useEffect(() => {
+    if (skipped) onDone()
+  }, [skipped, onDone])
   return (
     <>
       <Canvas dpr={[1, 2]} camera={{ fov: 50, near: 0.05, far: 120, position: SHOTS.wide.p }} gl={{ antialias: true }}>
