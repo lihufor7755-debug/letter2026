@@ -419,7 +419,7 @@ export default function Unbox({ letter, letterId, onReplay }) {
       {step === 'open' && sizes && prep && <Pager letter={letter} sizes={sizes} prep={prep} onFinish={() => { track(letterId, 'finished'); setStep('gift') }} />}
       {step === 'gift' &&
         (letter?.egg && !eggDone ? (
-          <EggGate letterId={letterId} egg={letter.egg} onSolved={() => setEggDone(true)} />
+          <EggGate letterId={letterId} egg={letter.egg} hint={letter.eggHint} onSolved={() => setEggDone(true)} />
         ) : (
           <Gift gift={letter?.gift} onReplay={onReplay} onOpened={() => track(letterId, 'gift')} onNext={() => setStep('end')} />
         ))}

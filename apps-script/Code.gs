@@ -10,6 +10,8 @@
  *   悄悄話：朋友寫給你的話（只有你看得到）
  *   密碼：每位朋友的密碼、通關密語（由編輯器按「存檔並加密」時自動寫入，需要管理金鑰）
  *
+ * 大廳（只有你看得到）：網站網址後面加 /lobby.html，輸入管理金鑰，就能看所有悄悄話、回禮和領取狀態。
+ *
  * 第一次（或更新程式後）請依序執行：setup → makeAdminKey，然後重新部署。makeAdminKey 會在「執行記錄」印出管理金鑰，
  * 複製到編輯器的「試算表同步設定」。
  *
@@ -172,8 +174,45 @@ function getFolder() {
   return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER);
 }
 
-/** 網址後面加 ?action=wall：回傳回禮區（不含信件 ID）。直接打開網址則顯示運作中 */
+/** 只有你看得到的大廳：要帶管理金鑰，回傳悄悄話、所有回禮（含被隱藏的）、每個人的領取狀態 */
+function lobbyData(key) {
+  var saved = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
+  if (!saved || key !== saved) return { error: 'forbidden' };
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var rows = function (name, cols) {
+    var sh = ss.getSheetByName(name);
+    if (!sh || sh.getLastRow() < 2) return [];
+    return sh.getRange(2, 1, sh.getLastRow() - 1, cols).getValues();
+  };
+  var nameOf = {};
+  rows(LIST, 2).forEach(function (r) { nameOf[String(r[0]).trim()] = r[1]; });
+
+  var whispers = rows(WHISPER, 4).map(function (r) {
+    return { time: new Date(r[0]).getTime(), name: r[2] || nameOf[String(r[1]).trim()] || '', text: r[3] };
+  });
+  var gifts = rows(WALL, 6).map(function (r) {
+    var items = [];
+    try { items = JSON.parse(r[4]); } catch (err) {}
+    return {
+      time: new Date(r[0]).getTime(),
+      who: nameOf[String(r[1]).trim()] || '',
+      nick: r[2], text: r[3], items: items,
+      hidden: r[5] === false || String(r[5]).toUpperCase() === 'FALSE',
+    };
+  });
+  var people = rows(LIST, 8).map(function (r) {
+    return { name: r[1], opened: r[2] === '✅', finished: r[3] === '✅', gift: r[4] === '✅', gifts: r[5], whispers: r[6], status: r[7] };
+  });
+  whispers.sort(function (a, b) { return b.time - a.time; });
+  gifts.sort(function (a, b) { return b.time - a.time; });
+  return { whispers: whispers, gifts: gifts, people: people };
+}
+
+/** 網址後面加 ?action=wall：回傳回禮區（不含信件 ID）。加 ?action=lobby&key=… 則是只有你看得到的大廳 */
 function doGet(e) {
+  if (e && e.parameter && e.parameter.action === 'lobby') {
+    return ContentService.createTextOutput(JSON.stringify(lobbyData(String(e.parameter.key || '')))).setMimeType(ContentService.MimeType.JSON);
+  }
   if (e && e.parameter && e.parameter.action === 'wall') {
     var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(WALL);
     var out = [];

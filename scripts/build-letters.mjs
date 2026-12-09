@@ -93,6 +93,7 @@ for (const f of friends) {
   if (images.length) payload.uploadedImages = images
   if (f.passphrase) {
     payload.egg = await encryptJson(await deriveEggKey(f.passphrase, id), { text: f.eggContent })
+    if (f.eggHint) payload.eggHint = f.eggHint // 提示直接顯示在密語畫面上，所以不另外加密
   }
   jobs.push({ f, id, key, payload })
 }
@@ -119,8 +120,8 @@ console.log(`\n📋 已產生 信件名單.local.tsv（貼進試算表「名單�
 
 // 5. 「密碼對照表」：名字、密碼、通關密語、小禮物…，貼進你【自己的、不分享的】試算表。只存在你電腦上（*.local.tsv 不進 GitHub）。
 // 不要貼進記錄打開次數的那份試算表（那份有網頁程式在讀）。
-const header = ['名字', '密碼', '通關密語', '彩蛋內容', '卡片頁數', '小禮物', '信件編號（前12碼）']
-const sheetRows = jobs.map(({ f, id }) => [f.name, f.password, f.passphrase || '', f.eggContent || '', f.pages?.length || (f.letter ? '文字信' : 0), f.gift?.dataUrl ? '有' : '', id.slice(0, 12)])
+const header = ['名字', '密碼', '通關密語', '提示', '彩蛋內容', '卡片頁數', '小禮物', '信件編號（前12碼）']
+const sheetRows = jobs.map(({ f, id }) => [f.name, f.password, f.passphrase || '', f.eggHint || '', f.eggContent || '', f.pages?.length || (f.letter ? '文字信' : 0), f.gift?.dataUrl ? '有' : '', id.slice(0, 12)])
 const clean = (v) => String(v).replace(/[\t\r\n]+/g, ' ')
 writeFileSync(resolve(root, '密碼對照表.local.tsv'), [header, ...sheetRows].map((r) => r.map(clean).join('\t')).join('\n') + '\n')
 console.log('🔑 已產生 密碼對照表.local.tsv（貼進你自己的試算表；不要分享、不要貼進記錄用的那份）')

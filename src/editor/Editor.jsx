@@ -26,6 +26,7 @@ const blankFriend = (prev) => ({
   name: '',
   password: '',
   passphrase: '',
+  eggHint: '',
   eggContent: '',
   letter: '',
   signature: prev?.signature || '',
@@ -413,10 +414,16 @@ export default function Editor() {
               <input value={friend.passphrase || ''} placeholder="留空＝這封信沒有彩蛋" onChange={(e) => update({ passphrase: e.target.value })} />
             </label>
             {friend.passphrase && (
-              <label>
-                答對後出現的那句話
-                <textarea rows={2} value={friend.eggContent || ''} onChange={(e) => update({ eggContent: e.target.value })} />
-              </label>
+              <>
+                <label>
+                  提示（會直接顯示在密語畫面上，留空就不顯示）
+                  <input value={friend.eggHint || ''} placeholder="例：我們第一次見面的那個地方" onChange={(e) => update({ eggHint: e.target.value })} />
+                </label>
+                <label>
+                  答對後出現的那句話
+                  <textarea rows={2} value={friend.eggContent || ''} onChange={(e) => update({ eggContent: e.target.value })} />
+                </label>
+              </>
             )}
             <p className="muted">比對時會忽略所有空白、全形半形、英文大小寫。</p>
           </fieldset>

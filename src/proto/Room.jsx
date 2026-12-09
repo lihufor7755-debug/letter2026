@@ -84,7 +84,7 @@ function Box({ g, i, onOpen }) {
   const c = BOX[i % BOX.length]
   const b = BOW[i % BOW.length]
   return (
-    <button type="button" className="rm-box" onClick={() => onOpen(g)}>
+    <button type="button" className={'rm-box' + (g.hidden ? ' rm-box-off' : '')} onClick={() => onOpen(g)}>
       <svg viewBox="0 0 80 74">
         <rect x="8" y="30" width="64" height="38" rx="2" fill={c} stroke="#00000044" strokeWidth="1.5" />
         <rect x="36" y="30" width="8" height="38" fill={b} />
@@ -94,6 +94,7 @@ function Box({ g, i, onOpen }) {
       </svg>
       <span>{g.nick || '匿名'}</span>
       {g.items?.length > 1 && <em>{g.items.length}</em>}
+      {g.hidden && <i className="rm-box-hidden">已隱藏</i>}
     </button>
   )
 }
@@ -105,7 +106,7 @@ function Viewer({ g, onClose }) {
   return (
     <div className="rm-sheet rm-viewer" onClick={onClose}>
       <div className="rm-panel" onClick={(e) => e.stopPropagation()}>
-        <p className="rm-who">{g.nick || '匿名'} 的回禮</p>
+        <p className="rm-who">{g.nick || '匿名'} 的回禮{g.who && g.who !== g.nick ? `（${g.who}）` : ''}</p>
         {it && <img className="rm-img" src={it.url} alt="" onClick={() => setZoom(true)} />}
         {g.items.length > 1 && (
           <div className="ub-nav">
@@ -209,37 +210,104 @@ function Whisper({ onClose, onSend }) {
   )
 }
 
-export default function Room({ letterId, onReplay }) {
+// 只有你看得到：所有人的悄悄話
+function Whispers({ list, onClose }) {
+  return (
+    <div className="rm-sheet" onClick={onClose}>
+      <div className="rm-panel" onClick={(e) => e.stopPropagation()}>
+        <p className="rm-who">悄悄話</p>
+        {!list.length && <p className="rm-text">還沒有人寫悄悄話</p>}
+        {list.map((w, i) => (
+          <article key={i} className="rm-note">
+            <p className="rm-note-top">
+              <b>{w.name || '（名單上沒有這個人）'}</b>
+              <span>{new Date(w.time).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+            </p>
+            <p className="rm-text">{w.text}</p>
+          </article>
+        ))}
+        <button type="button" className="rm-close" onClick={onClose}>關起來</button>
+      </div>
+    </div>
+  )
+}
+
+// 只有你看得到：誰領了、誰還沒
+function People({ list, onClose }) {
+  return (
+    <div className="rm-sheet" onClick={onClose}>
+      <div className="rm-panel" onClick={(e) => e.stopPropagation()}>
+        <p className="rm-who">名單</p>
+        {!list.length && <p className="rm-text">名單是空的。在編輯器按一次「存檔並加密」就會同步進來。</p>}
+        {!!list.length && (
+          <table className="rm-table">
+            <thead><tr><th>名字</th><th>狀態</th><th>回禮</th><th>悄悄話</th></tr></thead>
+            <tbody>
+              {list.map((p, i) => (
+                <tr key={i}><td>{p.name}</td><td>{p.status}</td><td>{p.gifts || ''}</td><td>{p.whispers || ''}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <button type="button" className="rm-close" onClick={onClose}>關起來</button>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * 小屋裡面。兩種模式：
+ *   朋友（預設）：看得到大家的回禮，可以自己回禮、寫悄悄話給你
+ *   你自己（owner）：同一個房間，但看得到全部（含被隱藏的回禮）、所有悄悄話和名單
+ */
+export default function Room({ letterId, onReplay, owner = false, data = null, onRefresh }) {
   const [gifts, setGifts] = useState(null)
-  const [panel, setPanel] = useState(null) // 'compose' | 'whisper' | { view: gift }
+  const [panel, setPanel] = useState(null) // 'compose' | 'whisper' | 'whispers' | 'people' | { view: gift }
   const intro = useRef()
 
-  const refresh = useCallback(() => listGifts().then(setGifts), [])
-  useEffect(() => { refresh() }, [refresh])
+  const refresh = useCallback(() => {
+    if (owner) return onRefresh?.()
+    return listGifts().then(setGifts)
+  }, [owner, onRefresh])
+  useEffect(() => { if (!owner) refresh() }, [owner, refresh])
   useEffect(() => {
     gsap.timeline()
       .fromTo(intro.current, { opacity: 1 }, { opacity: 0, duration: 1.4, delay: 1.1, ease: 'power1.inOut' })
       .set(intro.current, { display: 'none' })
   }, [])
 
+  const list = owner ? data?.gifts || [] : gifts
+  const whispers = data?.whispers || []
+  const people = data?.people || []
+
   return (
     <div className="rm">
       <RoomArt />
       <div className="rm-glow" />
       <div className="rm-top">
-        <p>回禮區</p>
-        <small>{gifts ? `${gifts.length} 份回禮` : '…'}</small>
+        <p>{owner ? '我的房間' : '回禮區'}</p>
+        <small>{list ? `${list.length} 份回禮` : '…'}</small>
       </div>
       <div className="rm-shelf">
-        {gifts && gifts.map((g, i) => <Box key={i} g={g} i={i} onOpen={(x) => setPanel({ view: x })} />)}
-        {gifts && !gifts.length && <p className="rm-empty">還沒有人放回禮，你當第一個吧</p>}
+        {list && list.map((g, i) => <Box key={i} g={g} i={i} onOpen={(x) => setPanel({ view: x })} />)}
+        {list && !list.length && <p className="rm-empty">{owner ? '還沒有人放回禮' : '還沒有人放回禮，你當第一個吧'}</p>}
       </div>
       <div className="rm-actions">
-        <button type="button" className="rm-send" onClick={() => setPanel('compose')}>我也要回禮</button>
-        <button type="button" className="rm-ghost" onClick={() => setPanel('whisper')}>悄悄話給我</button>
-        <button type="button" className="rm-ghost" onClick={onReplay}>↻ 再看一次開場</button>
+        {owner ? (
+          <>
+            <button type="button" className="rm-send" onClick={() => setPanel('whispers')}>悄悄話 {whispers.length}</button>
+            <button type="button" className="rm-ghost" onClick={() => setPanel('people')}>名單 {people.length}</button>
+            <button type="button" className="rm-ghost" onClick={refresh}>↻ 更新</button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="rm-send" onClick={() => setPanel('compose')}>我也要回禮</button>
+            <button type="button" className="rm-ghost" onClick={() => setPanel('whisper')}>悄悄話給我</button>
+            <button type="button" className="rm-ghost" onClick={onReplay}>↻ 再看一次開場</button>
+          </>
+        )}
       </div>
-      {!wallIsLive && <p className="rm-demo">示範模式：回禮只存在這支手機，朋友之間還看不到彼此的</p>}
+      {!wallIsLive && !owner && <p className="rm-demo">示範模式：回禮只存在這支手機，朋友之間還看不到彼此的</p>}
       {panel?.view && <Viewer g={panel.view} onClose={() => setPanel(null)} />}
       {panel === 'compose' && (
         <Compose
@@ -251,8 +319,10 @@ export default function Room({ letterId, onReplay }) {
           }}
         />
       )}
+      {panel === 'whispers' && <Whispers list={whispers} onClose={() => setPanel(null)} />}
+      {panel === 'people' && <People list={people} onClose={() => setPanel(null)} />}
       {panel === 'whisper' && <Whisper onClose={() => setPanel(null)} onSend={(text) => sendWhisper({ id: letterId, text })} />}
-      <div ref={intro} className="rm-intro">走進小屋…</div>
+      <div ref={intro} className="rm-intro">{owner ? '回到小屋…' : '走進小屋…'}</div>
     </div>
   )
 }

@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { decryptJson, deriveEggKey, normalizePassphrase } from '../lib/letterCrypto.js'
 
-export default function EggGate({ letterId, egg, onSolved }) {
+export default function EggGate({ letterId, egg, hint, onSolved }) {
   const [answer, setAnswer] = useState('')
   const [state, setState] = useState('idle') // idle | checking | wrong | solved
   const [secret, setSecret] = useState('')
@@ -35,6 +35,7 @@ export default function EggGate({ letterId, egg, onSolved }) {
     <div className="eg-wrap">
       <p className="eg-title">這個禮物上了鎖</p>
       <p className="eg-hint">輸入只有我們知道的通關密語</p>
+      {hint && <p className="eg-clue">💡 {hint}</p>}
       <form key={shake} className={'lt-tag eg-form' + (shake ? ' lt-shake' : '')} onSubmit={check}>
         <input
           value={answer}

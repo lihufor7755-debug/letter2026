@@ -102,4 +102,8 @@ function editorApi() {
 export default defineConfig({
   plugins: [react(), editorApi()],
   base: './',
+  build: {
+    // lobby.html 是只有你看得到的大廳（要管理金鑰）；editor.html 只在本機
+    rollupOptions: { input: { main: 'index.html', lobby: 'lobby.html' } },
+  },
 })
