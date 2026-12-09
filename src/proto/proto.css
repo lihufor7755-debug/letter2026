@@ -33,7 +33,7 @@ body { font-family: 'Huninn', system-ui, sans-serif; color: #fff8ec; -webkit-tap
 .pb-root { position: absolute; inset: 0; overflow: hidden; background: #0b1430; }
 /* 舞台固定 1:2，蓋滿螢幕（像 background-size: cover） */
 .pb-stage {
-  position: absolute; left: 50%; top: 50%; width: max(100vw, 50vh); height: max(200vw, 100vh);
+  position: absolute; left: 50%; top: 50%; width: 50vh; height: 100vh;
   transform: translate(-50%, -50%);
 }
 .pb-layer { position: absolute; inset: 0; will-change: transform; }
@@ -225,10 +225,12 @@ body { font-family: 'Huninn', system-ui, sans-serif; color: #fff8ec; -webkit-tap
 .rm-top p { margin: 0; font-family: 'LXGW WenKai TC', serif; font-size: 22px; letter-spacing: 0.2em; }
 .rm-top small { opacity: 0.8; font-size: 13px; }
 .rm-shelf {
-  position: absolute; left: 0; right: 0; bottom: calc(132px + env(safe-area-inset-bottom)); display: flex; gap: 10px; padding: 8px 16px;
+  position: absolute; left: 50%; width: min(100%, 460px); transform: translateX(-50%); box-sizing: border-box; bottom: calc(132px + env(safe-area-inset-bottom)); display: flex; gap: 10px; padding: 8px 16px;
   overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
 }
 .rm-shelf::-webkit-scrollbar { display: none; }
+.rm-shelf > :first-child { margin-left: auto; }
+.rm-shelf > :last-child { margin-right: auto; }
 .rm-box { position: relative; flex: 0 0 auto; width: 74px; border: 0; background: none; cursor: pointer; padding: 0; color: #f4ecdc; font-size: 12px; text-align: center; font-family: inherit; }
 .rm-box svg { width: 100%; display: block; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45)); transition: transform 0.2s; }
 .rm-box:active svg { transform: scale(0.94) rotate(-3deg); }

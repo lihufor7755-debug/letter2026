@@ -17,13 +17,13 @@ import { PASSWORD_PATTERN, decryptJson, deriveFromPassword } from '../lib/letter
 const W = 400
 const H = 800
 
-function Layer({ depth, children, layerRef }) {
+function Layer({ depth, children, layerRef, tile = false }) {
   const svgRef = useRef()
   useLayoutEffect(() => roughen(svgRef.current), [])
   return (
     <div className="pb-layer" data-depth={depth} ref={layerRef}>
       <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" overflow="visible">
-        {children}
+        {tile ? [-1600, -1200, -800, -400, 0, 400, 800, 1200, 1600].map((dx) => <g key={dx} transform={`translate(${dx} 0)`}>{children}</g>) : children}
       </svg>
     </div>
   )
@@ -32,7 +32,7 @@ function Layer({ depth, children, layerRef }) {
 function Sky() {
   const stars = useMemo(() => {
     const r = rng(7)
-    return Array.from({ length: 70 }, () => ({ x: r() * 440 - 20, y: r() * 440, s: r(), d: r() * 3 }))
+    return Array.from({ length: 160 }, () => ({ x: r() * 1800 - 700, y: r() * 440, s: r(), d: r() * 3 }))
   }, [])
   return (
     <>
@@ -43,7 +43,7 @@ function Sky() {
           <stop offset="1" stopColor={C.night2} />
         </linearGradient>
       </defs>
-      <rect data-smooth x="-200" y="-200" width={W + 400} height={H + 400} fill="url(#pb-sky)" />
+      <rect data-smooth x="-3000" y="-3000" width="6400" height="7000" fill="url(#pb-sky)" />
       {stars.map((st, i) =>
         st.s > 0.72 ? (
           <Flake key={i} x={st.x} y={st.y} r={3 + st.s * 3} o={0.85} cls="pb-twinkle" />
@@ -112,8 +112,8 @@ function Cabin({ doorRef, personRef, armRef }) {
   return (
     <>
       {/* 雪地：奶油白，陰影帶藍灰 */}
-      <path d="M-200 640 Q60 590 220 610 Q420 630 620 622 L620 1000 L-200 1000Z" fill={C.cream} />
-      <path d="M-200 668 Q80 628 260 646 Q440 662 620 650" fill="none" stroke={C.snowShade} strokeWidth="4" strokeLinecap="round" />
+      <path d="M-3000 640 L-200 640 Q60 590 220 610 Q420 630 620 622 L3400 622 L3400 1000 L-3000 1000Z" fill={C.cream} />
+      <path d="M-3000 668 L-200 668 Q80 628 260 646 Q440 662 620 650 L3400 650" fill="none" stroke={C.snowShade} strokeWidth="4" strokeLinecap="round" />
       <path d="M40 700 Q140 684 230 694" fill="none" stroke={C.snowShade} strokeWidth="3" strokeLinecap="round" />
       {/* 煙 */}
       {[0, 1, 2, 3].map((i) => (
@@ -222,7 +222,7 @@ function Mailbox({ lidRef, lidFaceRef, letterRef, lockRef, shackleRef }) {
   const arch = (w, top, bottom = -68) => `M${-w} ${bottom} L${-w} ${top + w * 0.75} Q${-w} ${top} 0 ${top} Q${w} ${top} ${w} ${top + w * 0.75} L${w} ${bottom}Z`
   return (
     <>
-      <path d="M-200 790 Q150 700 620 760 L620 1100 L-200 1100Z" fill={C.cream} />
+      <path d="M-3000 790 L-200 790 Q150 700 620 760 L3400 760 L3400 1100 L-3000 1100Z" fill={C.cream} />
       <path d="M180 770 Q300 740 440 760" stroke={C.snowShade} strokeWidth="4" fill="none" strokeLinecap="round" />
       <g transform="translate(318 735)">
         {/* 木柱＋底下的雪堆 */}
@@ -279,14 +279,12 @@ const SHOTS = {
 // 用在信箱：信箱在比較近的那層，而且要放在畫面上半部（下半部是密碼吊牌）。
 // s 用「可見範圍」來算，所以電腦寬螢幕（舞台上下被裁掉很多）也會對準。
 function shotFor({ zoom, d, px, py, screenX = 0.5, screenY = 0.5 }) {
-  const stageH = Math.max(2 * window.innerWidth, window.innerHeight)
+  const stageH = window.innerHeight
   const stageW = stageH / 2
   const visH = (H * window.innerHeight) / stageH
   const visW = (W * window.innerWidth) / stageW
   const sx = W / 2 + (screenX - 0.5) * visW
   const sy = H / 2 + (screenY - 0.5) * visH
-  // 寬螢幕看得到的高度比較少，鏡頭推少一點，信箱才不會大到被吊牌擋住
-  zoom = Math.max(1.1, zoom * Math.min(1, (visH / H) * 1.6))
   const z = 1 + (zoom - 1) * d
   const solve = (p, s, c0) => (s - p * z - c0 * d) / (1 - z - d)
   return { zoom, x: solve(px, sx, W / 2), y: solve(py, sy, H / 2) }
@@ -415,9 +413,9 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
         <>
           <div className="pb-stage">
             <Layer depth={0.06} layerRef={L(0)}><Sky /></Layer>
-            <Layer depth={0.25} layerRef={L(1)}><Mountains /></Layer>
+            <Layer depth={0.25} layerRef={L(1)} tile><Mountains /></Layer>
             <SnowLayer n={50} size={2} speed={14} seed={3} />
-            <Layer depth={0.55} layerRef={L(2)}><Forest /></Layer>
+            <Layer depth={0.55} layerRef={L(2)} tile><Forest /></Layer>
             <Layer depth={1} layerRef={L(3)}>
               <Cabin doorRef={doorRef} personRef={personRef} armRef={armRef} />
             </Layer>

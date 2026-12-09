@@ -21,13 +21,13 @@ function RoomArt() {
   const tiers = [[0, 74, 58], [-52, 60, 50], [-100, 44, 44], [-142, 28, 38]]
   const balls = [[-26, 560, C.red], [30, 548, C.mustard], [-6, 506, '#3f8a86'], [26, 476, C.red], [-22, 452, C.cream], [4, 420, C.mustard], [-10, 400, C.red]]
   return (
-    <svg ref={ref} className="rm-art" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice">
+    <svg ref={ref} className="rm-art" viewBox="0 0 400 800" preserveAspectRatio={window.innerWidth / window.innerHeight < 0.56 ? 'xMidYMax slice' : 'xMidYMax meet'}>
       {/* 牆與地板 */}
-      <rect data-smooth x="-100" y="-100" width="600" height="760" fill={C.wood} />
-      {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M-100 ${40 + i * 52} Q200 ${44 + i * 52} 500 ${40 + i * 52}`} stroke={C.woodDark} strokeWidth="2" fill="none" />)}
-      <rect data-smooth x="-100" y="600" width="600" height="300" fill={C.woodDark} />
-      <path d="M-100 600 H500" stroke="#4a2619" strokeWidth="5" />
-      {[0, 1, 2, 3].map((i) => <path key={i} d={`M-100 ${640 + i * 48} H500`} stroke="#4a2619" strokeWidth="2" />)}
+      <rect data-smooth x="-3000" y="-3000" width="6400" height="3660" fill={C.wood} />
+      {Array.from({ length: 80 }, (_, i) => <path key={i} d={`M-1500 ${-1100 + i * 52} Q200 ${-1096 + i * 52} 1900 ${-1100 + i * 52}`} stroke={C.woodDark} strokeWidth="2" fill="none" />)}
+      <rect data-smooth x="-3000" y="600" width="6400" height="3000" fill={C.woodDark} />
+      <path d="M-1500 600 H1900" stroke="#4a2619" strokeWidth="5" />
+      {[0, 1, 2, 3, 4, 5].map((i) => <path key={i} d={`M-1500 ${640 + i * 48} H1900`} stroke="#4a2619" strokeWidth="2" />)}
       {/* 窗：外面是雪夜 */}
       <g transform="translate(34 190)">
         <rect width="104" height="150" fill={C.night1} />
@@ -52,7 +52,7 @@ function RoomArt() {
         {[12, 44, 76].map((x, i) => <path key={x} d={`M${x} -6 V22 Q${x} 34 ${x + 14} 30 Q${x + 18} 22 ${x + 12} 20 V-6Z`} fill={BOX[i]} />)}
       </g>
       {/* 樹 */}
-      <g transform="translate(150 590)">
+      <g transform="translate(168 596) scale(1.3)">
         <rect x="-10" y="-8" width="20" height="26" fill={C.woodDark} />
         {tiers.map(([y, w, h], i) => (
           <g key={i} transform={`translate(0 ${y})`}>
