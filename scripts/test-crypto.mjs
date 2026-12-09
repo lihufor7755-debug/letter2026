@@ -15,7 +15,8 @@ console.log('✅ 加解密自我檢查通過')
 
 // 通關密語：正規化後要能對上
 import { deriveEggKey, normalizePassphrase } from '../src/lib/letterCrypto.js'
-assert.equal(normalizePassphrase('  ＡＢＣ七號月台　'), 'abc七號月台')
+assert.equal(normalizePassphrase('  ＡＢＣ七號　月台 '), 'abc七號月台')
+assert.equal(normalizePassphrase('Seven  Platform'), normalizePassphrase('sevenplatform'))
 const egg = await encryptJson(await deriveEggKey('七號月台', a.id), { text: '彩蛋' })
 assert.deepEqual(await decryptJson(await deriveEggKey(' 七號月台 ', a.id), egg), { text: '彩蛋' })
 await assert.rejects(decryptJson(await deriveEggKey('八號月台', a.id), egg))

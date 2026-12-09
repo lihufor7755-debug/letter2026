@@ -3,7 +3,7 @@ import { track } from './lib/track.js'
 import Egg from './Egg.jsx'
 import Card from './Card.jsx'
 
-export default function Letter({ letter, onBack }) {
+export default function Letter({ letter, onBack, remembered, onForget }) {
   const [receipt, setReceipt] = useState('idle') // idle | sending | sent | failed
 
   async function report() {
@@ -26,6 +26,9 @@ export default function Letter({ letter, onBack }) {
         )}
         {receipt === 'failed' && <p className="receipt-fail">沒有送出去，請檢查網路後再按一次。</p>}
       </div>
+      {remembered && (
+        <button type="button" className="forget" onClick={onForget}>在這台裝置忘記我</button>
+      )}
     </main>
   )
 }

@@ -67,10 +67,11 @@ for (const file of readdirSync(outDir)) {
   if (file.endsWith('.json')) unlinkSync(resolve(outDir, file))
 }
 
-// 3. 逐一加密
+// 3. 逐一準備內容並加密
 console.log(`\n正在加密 ${friends.length} 封信（每封約 1 秒）…\n`)
 const rows = []
 const ids = []
+const jobs = []
 for (const f of friends) {
   const { id, key } = await deriveFromPassword(f.password)
   // 放進加密檔的內容：不含 password 和通關密語；彩蛋內容再用通關密語加密一層（巢狀加密）
@@ -89,10 +90,21 @@ for (const f of friends) {
   if (f.passphrase) {
     payload.egg = await encryptJson(await deriveEggKey(f.passphrase, id), { text: f.eggContent })
   }
+  jobs.push({ f, id, key, payload })
+}
+
+// 檔案大小補齊：每封信都補到同樣大小（最大那封、無條件進位到 16 KB），
+// 外人就看不出哪封信有照片、哪封寫得比較長
+const PAD_STEP = 16 * 1024
+const bytes = (obj) => Buffer.byteLength(JSON.stringify(obj))
+const target = Math.ceil((Math.max(...jobs.map((j) => bytes(j.payload))) + 16) / PAD_STEP) * PAD_STEP
+for (const { f, id, key, payload } of jobs) {
+  payload.pad = ''
+  payload.pad = ' '.repeat(target - bytes(payload))
   const fileText = JSON.stringify(await encryptJson(key, payload)) + '\n'
   writeFileSync(resolve(outDir, `${id}.json`), fileText)
   ids.push([id, f.name])
-  rows.push({ 名字: f.name, 密碼: f.password, 彩蛋: f.passphrase ? '有' : '—', 大小: `${Math.ceil(fileText.length / 1024)} KB`, 信件ID: id.slice(0, 12) + '…' })
+  rows.push({ 名字: f.name, 密碼: f.password, 彩蛋: f.passphrase ? '有' : '—', 檔案大小: `${Math.ceil(fileText.length / 1024)} KB`, 信件ID: id.slice(0, 12) + '…' })
 }
 console.table(rows)
 

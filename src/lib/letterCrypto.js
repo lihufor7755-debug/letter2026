@@ -61,11 +61,11 @@ export async function decryptJson(key, file) {
 export const PASSWORD_PATTERN = /^[A-Za-z0-9]{8}$/
 
 /**
- * 通關密語正規化：去頭尾空白、全形轉半形（NFKC）、英文轉小寫
- * 例：「 ＡＢＣ　七號月台 」→「abc 七號月台」
+ * 通關密語正規化：去掉所有空白（含中間）、全形轉半形（NFKC）、英文轉小寫
+ * 例：「 ＡＢＣ　七號 月台 」→「abc七號月台」
  */
 export function normalizePassphrase(s) {
-  return String(s).normalize('NFKC').trim().toLowerCase()
+  return String(s).normalize('NFKC').replace(/\s+/g, '').toLowerCase()
 }
 
 /** 由通關密語導出彩蛋金鑰（第二把鑰匙）。salt 加上信件 ID，每封信各自不同 */

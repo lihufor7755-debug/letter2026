@@ -11,11 +11,20 @@ const Opening = lazy(loadOpening)
 const PALETTES = ['classic', 'night', 'pink']
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
+// 記住我：把密碼存在這台裝置的瀏覽器，下次打開連結自動解鎖
+const REMEMBER_KEY = 'letter2026.pw'
+const store = {
+  get: () => { try { return localStorage.getItem(REMEMBER_KEY) } catch { return null } },
+  set: (pw) => { try { localStorage.setItem(REMEMBER_KEY, pw) } catch { /* 無痕模式等情況：略過 */ } },
+  clear: () => { try { localStorage.removeItem(REMEMBER_KEY) } catch { /* 略過 */ } },
+}
+
 export default function App() {
   const [password, setPassword] = useState('')
   const [status, setStatus] = useState('idle') // idle | working | wrong | error
   const [letter, setLetter] = useState(null)
   const [opening, setOpening] = useState(false)
+  const [remember, setRemember] = useState(true)
   const endOpening = useCallback(() => setOpening(false), [])
 
   // 瀏覽器／手機的「上一頁」→ 回到輸入密碼畫面
@@ -31,9 +40,21 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
-  async function unlock(e) {
+  // 記住過的裝置：打開頁面就自動解鎖
+  useEffect(() => {
+    const saved = store.get()
+    if (saved) {
+      setPassword(saved)
+      unlockWith(saved, { auto: true })
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  function unlock(e) {
     e.preventDefault()
-    const pw = password.trim()
+    unlockWith(password.trim())
+  }
+
+  async function unlockWith(pw, { auto = false } = {}) {
     if (!PASSWORD_PATTERN.test(pw)) {
       setStatus('wrong')
       return
@@ -44,6 +65,12 @@ export default function App() {
       const { id, key } = await deriveFromPassword(pw)
       const res = await fetch(`letters/${id}.json`, { cache: 'no-store' })
       if (!res.ok) {
+        if (auto && res.status === 404) {
+          store.clear() // 記住的密碼已失效（例如重新產生過），回到輸入畫面
+          setPassword('')
+          setStatus('idle')
+          return
+        }
         setStatus(res.status === 404 ? 'wrong' : 'error')
         return
       }
@@ -55,6 +82,8 @@ export default function App() {
         return
       }
       const data = await decryptJson(key, file)
+      if (auto || remember) store.set(pw)
+      else store.clear()
       document.documentElement.dataset.palette = PALETTES[Math.floor(Math.random() * PALETTES.length)]
       setOpening(!reducedMotion())
       setLetter({ id, ...data })
@@ -71,7 +100,15 @@ export default function App() {
   if (letter)
     return (
       <>
-        <Letter letter={letter} onBack={() => history.back()} />
+        <Letter
+          letter={letter}
+          onBack={() => history.back()}
+          remembered={!!store.get()}
+          onForget={() => {
+            store.clear()
+            history.back()
+          }}
+        />
         {opening && (
           <Suspense fallback={<div className="opening" />}>
             <Opening name={letter.name} onDone={endOpening} />
@@ -107,6 +144,10 @@ export default function App() {
           <button type="submit" disabled={status === 'working' || password.trim().length === 0}>
             {status === 'working' ? '拆信中…' : '打開'}
           </button>
+          <label className="gate-remember">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+            記住我（這台裝置下次不用再輸入）
+          </label>
         </form>
         <p className="gate-msg" role="status" aria-live="polite">
           {status === 'wrong' && '密碼不對喔，請確認大小寫再試一次。'}
