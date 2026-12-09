@@ -19,8 +19,10 @@ const PAPER_W = 220 // 信封裡那張（摺好的）信紙的寬
 function fit(ratio) {
   const maxW = Math.min(window.innerWidth * 0.88, 420)
   const maxH = window.innerHeight * 0.64
-  const w = Math.min(maxW, maxH / ratio)
-  return { w, h: w * ratio, ratio }
+  const w = Math.floor(Math.min(maxW, maxH / ratio))
+  // 高度取 6 的倍數：三折、兩折的每一折都是整數像素，切片之間才不會有縫（小數像素在手機上會露出一條線）
+  const h = Math.max(6, Math.round((w * ratio) / 6) * 6)
+  return { w, h, ratio: h / w }
 }
 
 // 讀出每一頁的長寬比（Canva 卡片圖）；文字信只有一頁，用固定比例

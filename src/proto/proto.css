@@ -101,11 +101,11 @@ body { font-family: 'Huninn', system-ui, sans-serif; color: #fff8ec; -webkit-tap
 .ub-creased::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
 .ub-creased-3::after {
   background:
-    linear-gradient(transparent calc(33.33% - 1px), rgba(60, 40, 30, 0.13) calc(33.33% - 1px), rgba(255, 255, 255, 0.35) calc(33.33% + 1px), transparent calc(33.33% + 2px)),
-    linear-gradient(transparent calc(66.66% - 1px), rgba(60, 40, 30, 0.13) calc(66.66% - 1px), rgba(255, 255, 255, 0.35) calc(66.66% + 1px), transparent calc(66.66% + 2px));
+    linear-gradient(transparent calc(33.33% - 1px), rgba(60, 40, 30, 0.08) calc(33.33% - 1px), rgba(255, 255, 255, 0.35) calc(33.33% + 1px), transparent calc(33.33% + 2px)),
+    linear-gradient(transparent calc(66.66% - 1px), rgba(60, 40, 30, 0.08) calc(66.66% - 1px), rgba(255, 255, 255, 0.35) calc(66.66% + 1px), transparent calc(66.66% + 2px));
 }
 .ub-creased-2::after {
-  background: linear-gradient(transparent calc(50% - 1px), rgba(60, 40, 30, 0.13) calc(50% - 1px), rgba(255, 255, 255, 0.35) calc(50% + 1px), transparent calc(50% + 2px));
+  background: linear-gradient(transparent calc(50% - 1px), rgba(60, 40, 30, 0.08) calc(50% - 1px), rgba(255, 255, 255, 0.35) calc(50% + 1px), transparent calc(50% + 2px));
 }
 .ub-nav { display: flex; align-items: center; gap: 16px; color: #f4ecdc; font-size: 14px; }
 .ub-nav button {
@@ -136,7 +136,7 @@ body { font-family: 'Huninn', system-ui, sans-serif; color: #fff8ec; -webkit-tap
 .fl-wrap { display: flex; flex-direction: column; align-items: center; perspective: 1400px; z-index: 6; }
 .fl { position: relative; transform-style: preserve-3d; cursor: pointer; }
 .fl-mid, .fl-panel { position: absolute; left: 0; width: 100%; }
-.fl-mid { top: 0; height: 100%; box-shadow: 0 16px 40px rgba(5, 10, 30, 0.45); }
+.fl-mid { top: 0; height: 100%; }
 .fl-panel { transform-style: preserve-3d; }
 .fl-face { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .fl-img { display: block; }
@@ -146,7 +146,6 @@ body { font-family: 'Huninn', system-ui, sans-serif; color: #fff8ec; -webkit-tap
 .fl-back {
   transform: rotateX(180deg);
   background: linear-gradient(180deg, #f7f0e2, #ece2cd);
-  box-shadow: inset 0 0 0 1px rgba(185, 175, 150, 0.6), 0 2px 6px rgba(5, 10, 30, 0.25);
 }
 .fl-hint { position: absolute; top: calc(100% + 18px); white-space: nowrap; }
 .fl-wrap { position: relative; }
