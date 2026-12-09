@@ -1,11 +1,23 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { deriveFromPassword, decryptJson, PASSWORD_PATTERN } from './lib/letterCrypto.js'
 import Letter from './Letter.jsx'
+import { track } from './lib/track.js'
 
 export default function App() {
   const [password, setPassword] = useState('')
   const [status, setStatus] = useState('idle') // idle | working | wrong | error
   const [letter, setLetter] = useState(null)
+
+  // 瀏覽器／手機的「上一頁」→ 回到輸入密碼畫面
+  useEffect(() => {
+    const onPop = () => {
+      setLetter(null)
+      setPassword('')
+      setStatus('idle')
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
 
   async function unlock(e) {
     e.preventDefault()
@@ -31,13 +43,17 @@ export default function App() {
       }
       const data = await decryptJson(key, file)
       setLetter({ id, ...data })
+      setStatus('idle')
+      history.pushState({ letter: true }, '')
+      window.scrollTo(0, 0)
+      track(id, 'opened')
     } catch (err) {
       console.error(err)
       setStatus('error')
     }
   }
 
-  if (letter) return <Letter letter={letter} />
+  if (letter) return <Letter letter={letter} onBack={() => history.back()} />
 
   return (
     <main className="gate">

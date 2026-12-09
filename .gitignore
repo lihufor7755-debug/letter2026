@@ -1,6 +1,7 @@
 # ⚠ 明文信件資料：絕對不能進 repo
 friends.local.json
 *.local.json
+*.local.tsv
 # 原始照片資料夾（之後上傳照片時用）
 photos-raw/
 

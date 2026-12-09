@@ -68,6 +68,7 @@ for (const file of readdirSync(outDir)) {
 // 3. 逐一加密
 console.log(`\n正在加密 ${friends.length} 封信（每封約 1 秒）…\n`)
 const rows = []
+const ids = []
 for (const f of friends) {
   const { id, key } = await deriveFromPassword(f.password)
   // 放進加密檔的內容：不含 password；通關密語彩蛋在第 4 階段才會加上（巢狀加密）
@@ -79,7 +80,13 @@ for (const f of friends) {
     decorations: f.decorations || [],
   }
   writeFileSync(resolve(outDir, `${id}.json`), JSON.stringify(await encryptJson(key, payload)) + '\n')
+  ids.push([id, f.name])
   rows.push({ 名字: f.name, 密碼: f.password, 信件ID: id.slice(0, 12) + '…' })
 }
 console.table(rows)
+
+// 4. 產生「信件 ID → 名字」對照表（只存在你電腦上，不進 GitHub），給 Google 試算表的「名單」分頁用
+const listPath = resolve(root, '信件名單.local.tsv')
+writeFileSync(listPath, ids.map(([id, name]) => `${id}\t${name}`).join('\n') + '\n')
+console.log(`\n📋 已產生 信件名單.local.tsv（貼進試算表「名單」分頁用）`)
 console.log(`\n✅ 完成！加密檔在 public/letters/（共 ${friends.length} 個）。`)
