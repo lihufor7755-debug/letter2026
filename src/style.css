@@ -4,9 +4,25 @@
   --ink: #3b2f2a;
   --accent: #b5483b;
   --bg: #efe4d6;
+  --on-bg: #3b2f2a;
+  /* 信封配色（預設＝A 經典紅白） */
+  --env: #f3e6d3; --env-2: #ead8c0; --env-3: #d9c3a5; --flap: #efdfc8; --inner: #d9c3a5;
+  --ribbon: #c0392b; --ribbon-dark: #8e2a20;
   font-family: system-ui, -apple-system, 'PingFang TC', 'Microsoft JhengHei', sans-serif;
   color: var(--ink);
   background: var(--bg);
+}
+/* C 冬夜：深藍信封＋銀白絲帶＋雪花 */
+:root[data-palette='night'] {
+  --bg: #13233d; --on-bg: #e8eef5; --accent: #4f74a8;
+  --env: #2a4b78; --env-2: #22406a; --env-3: #1a3356; --flap: #2f5384; --inner: #142a47;
+  --ribbon: #e9eef4; --ribbon-dark: #a9b6c6;
+}
+/* D 粉嫩：淡粉信封＋酒紅絲帶 */
+:root[data-palette='pink'] {
+  --bg: #fbe9ec; --on-bg: #5a2234; --accent: #7b1e3a;
+  --env: #f6d2d9; --env-2: #efc1ca; --env-3: #e3a9b4; --flap: #f8dbe1; --inner: #e3a9b4;
+  --ribbon: #7b1e3a; --ribbon-dark: #561428;
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100dvh; }
@@ -43,6 +59,8 @@ body { margin: 0; min-height: 100dvh; }
   font-size: 1rem; cursor: pointer;
 }
 .back:hover { background: #fff; }
+.letter-wrap { color: var(--on-bg); }
+.letter { color: var(--ink); }
 .receipt { text-align: center; min-height: 52px; }
 .receipt button {
   font-size: 1.05rem; min-height: 48px; padding: 10px 28px; border: 0; border-radius: 999px;
@@ -59,3 +77,40 @@ body { margin: 0; min-height: 100dvh; }
 .letter-body { white-space: pre-wrap; line-height: 1.9; font-size: 1.05rem; }
 .letter-sign { margin-top: 40px; text-align: right; font-size: 1.1rem; }
 .letter-date { font-size: 0.9rem; opacity: 0.7; margin-top: 4px; }
+
+/* ── 開場動畫 ───────────────────────────── */
+.opening {
+  position: fixed; inset: 0; z-index: 10; background: var(--bg);
+  display: grid; place-items: center; overflow: hidden;
+}
+.env {
+  position: relative; width: min(82vw, 360px); aspect-ratio: 3 / 2;
+  perspective: 900px; margin-top: 10vh;
+}
+.env > * { position: absolute; }
+.env-back { inset: 0; background: var(--inner); border-radius: 6px; z-index: 0; }
+.flap {
+  left: 0; top: 0; width: 100%; height: 55%; z-index: 4;
+  transform-origin: 50% 0; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.12));
+}
+.flap svg, .pocket { width: 100%; height: 100%; display: block; }
+.card {
+  left: 6%; top: 7%; width: 88%; height: 86%; z-index: 2;
+  background: var(--paper); border-radius: 4px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+  display: flex; justify-content: center; padding-top: 10%; color: var(--ink); font-size: 1.15rem;
+}
+.pocket { inset: 0; z-index: 3; filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.18)); }
+.ribbon { inset: 0; width: 100%; height: 100%; z-index: 5; overflow: visible; }
+.skip {
+  position: absolute; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); min-height: 44px;
+  padding: 8px 16px; border: 0; border-radius: 999px; font-size: 0.95rem; cursor: pointer;
+  background: rgb(255 255 255 / 0.55); color: #3b2f2a;
+}
+.snow { position: absolute; inset: 0; pointer-events: none; display: none; }
+:root[data-palette='night'] .snow { display: block; }
+.snow i {
+  position: absolute; top: -10px; left: var(--x); width: var(--s); height: var(--s);
+  border-radius: 50%; background: #fff; opacity: 0.75;
+  animation: fall var(--d) linear var(--delay) infinite;
+}
+@keyframes fall { to { transform: translate3d(30px, 105vh, 0); } }

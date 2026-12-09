@@ -1,17 +1,29 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { deriveFromPassword, decryptJson, PASSWORD_PATTERN } from './lib/letterCrypto.js'
 import Letter from './Letter.jsx'
 import { track } from './lib/track.js'
+
+// 開場動畫（含 GSAP）延後載入，讓密碼頁開得快
+const loadOpening = () => import('./Opening.jsx')
+const Opening = lazy(loadOpening)
+
+// 信封配色：每次開信隨機一組（A 經典紅白、C 冬夜、D 粉嫩）
+const PALETTES = ['classic', 'night', 'pink']
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 export default function App() {
   const [password, setPassword] = useState('')
   const [status, setStatus] = useState('idle') // idle | working | wrong | error
   const [letter, setLetter] = useState(null)
+  const [opening, setOpening] = useState(false)
+  const endOpening = useCallback(() => setOpening(false), [])
 
   // 瀏覽器／手機的「上一頁」→ 回到輸入密碼畫面
   useEffect(() => {
     const onPop = () => {
       setLetter(null)
+      setOpening(false)
+      delete document.documentElement.dataset.palette
       setPassword('')
       setStatus('idle')
     }
@@ -27,6 +39,7 @@ export default function App() {
       return
     }
     setStatus('working')
+    loadOpening() // 算密碼的同時先下載動畫
     try {
       const { id, key } = await deriveFromPassword(pw)
       const res = await fetch(`letters/${id}.json`, { cache: 'no-store' })
@@ -42,6 +55,8 @@ export default function App() {
         return
       }
       const data = await decryptJson(key, file)
+      document.documentElement.dataset.palette = PALETTES[Math.floor(Math.random() * PALETTES.length)]
+      setOpening(!reducedMotion())
       setLetter({ id, ...data })
       setStatus('idle')
       history.pushState({ letter: true }, '')
@@ -53,7 +68,17 @@ export default function App() {
     }
   }
 
-  if (letter) return <Letter letter={letter} onBack={() => history.back()} />
+  if (letter)
+    return (
+      <>
+        <Letter letter={letter} onBack={() => history.back()} />
+        {opening && (
+          <Suspense fallback={<div className="opening" />}>
+            <Opening name={letter.name} onDone={endOpening} />
+          </Suspense>
+        )}
+      </>
+    )
 
   return (
     <main className="gate">
