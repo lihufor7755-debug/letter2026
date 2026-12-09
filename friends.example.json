@@ -1,0 +1,30 @@
+[
+  {
+    "name": "小安",
+    "password": "a7Kp2xQ9",
+    "passphrase": "七號月台",
+    "letter": "小安：\n\n這是一封測試信。如果你看得到這段文字，代表密碼解鎖成功了！\n\n今年謝謝你陪我在月台等那班永遠誤點的車。",
+    "signature": "姝亨",
+    "date": "2026-12-31",
+    "decorations": [],
+    "eggContent": "（第 4 階段才會用到）"
+  },
+  {
+    "name": "阿哲",
+    "password": "Zt4mW8nR",
+    "passphrase": "",
+    "letter": "阿哲：\n\n第二封測試信。這封沒有通關密語。\n\n明年也要一起去爬山喔。",
+    "signature": "姝亨",
+    "date": "2026-12-31",
+    "decorations": []
+  },
+  {
+    "name": "Mia",
+    "password": "pQ3vH6yL",
+    "passphrase": "",
+    "letter": "Mia：\n\n第三封測試信，用來確認英文名字和比較長的內容排版正常。\n\n今年我們一起做了好多事：第一次露營、第一次自己煮火鍋、第一次熬夜趕報告到天亮。每一件想起來都很好笑，也都很珍貴。\n\n希望明年的你一樣閃閃發亮。",
+    "signature": "姝亨",
+    "date": "2026-12-31",
+    "decorations": []
+  }
+]

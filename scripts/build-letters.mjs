@@ -1,0 +1,85 @@
+// 把明文的 friends.local.json 加密成 public/letters/<ID>.json
+//
+// 用法：
+//   npm run build:letters                      → 讀 friends.local.json（正式資料）
+//   npm run build:letters -- friends.example.json → 讀測試用假資料
+//
+// - 密碼欄位留空 ""，會自動產生 8 碼隨機密碼並寫回原檔。
+// - 每次執行會先清空 public/letters/，避免改過密碼後舊檔案殘留。
+import { readFileSync, writeFileSync, readdirSync, unlinkSync, mkdirSync, existsSync } from 'node:fs'
+import { randomInt } from 'node:crypto'
+import { resolve, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { deriveFromPassword, encryptJson, PASSWORD_PATTERN } from '../src/lib/letterCrypto.js'
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const inputName = process.argv[2] || 'friends.local.json'
+const inputPath = resolve(root, inputName)
+const outDir = resolve(root, 'public/letters')
+
+const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+function randomPassword() {
+  let s = ''
+  for (let i = 0; i < 8; i++) s += CHARS[randomInt(CHARS.length)]
+  return s
+}
+
+function fail(msg) {
+  console.error('\n❌ ' + msg + '\n')
+  process.exit(1)
+}
+
+if (!existsSync(inputPath)) fail(`找不到 ${inputName}。請確認檔案放在專案資料夾最上層。`)
+
+let friends
+try {
+  friends = JSON.parse(readFileSync(inputPath, 'utf8'))
+} catch (e) {
+  fail(`${inputName} 格式有誤（通常是少了逗號或引號）：\n   ${e.message}`)
+}
+if (!Array.isArray(friends) || friends.length === 0) fail(`${inputName} 裡沒有任何朋友資料。`)
+
+// 1. 檢查欄位、補上缺少的密碼
+let generated = 0
+const seen = new Set()
+friends.forEach((f, i) => {
+  const label = f.name ? `「${f.name}」` : `第 ${i + 1} 筆`
+  if (!f.name) fail(`${label}沒有填 name（收信人名字）。`)
+  if (!f.letter) fail(`${label}沒有填 letter（信件內容）。`)
+  if (!f.password) {
+    f.password = randomPassword()
+    generated++
+  }
+  if (!PASSWORD_PATTERN.test(f.password)) fail(`${label}的密碼「${f.password}」不是 8 碼英數。建議清空讓程式自動產生。`)
+  if (seen.has(f.password)) fail(`${label}的密碼和別人重複了。`)
+  seen.add(f.password)
+})
+if (generated > 0) {
+  writeFileSync(inputPath, JSON.stringify(friends, null, 2) + '\n')
+  console.log(`🔑 自動產生了 ${generated} 組新密碼，已寫回 ${inputName}`)
+}
+
+// 2. 清空舊的加密檔
+mkdirSync(outDir, { recursive: true })
+for (const file of readdirSync(outDir)) {
+  if (file.endsWith('.json')) unlinkSync(resolve(outDir, file))
+}
+
+// 3. 逐一加密
+console.log(`\n正在加密 ${friends.length} 封信（每封約 1 秒）…\n`)
+const rows = []
+for (const f of friends) {
+  const { id, key } = await deriveFromPassword(f.password)
+  // 放進加密檔的內容：不含 password；通關密語彩蛋在第 4 階段才會加上（巢狀加密）
+  const payload = {
+    name: f.name,
+    letter: f.letter,
+    signature: f.signature || '',
+    date: f.date || '',
+    decorations: f.decorations || [],
+  }
+  writeFileSync(resolve(outDir, `${id}.json`), JSON.stringify(await encryptJson(key, payload)) + '\n')
+  rows.push({ 名字: f.name, 密碼: f.password, 信件ID: id.slice(0, 12) + '…' })
+}
+console.table(rows)
+console.log(`\n✅ 完成！加密檔在 public/letters/（共 ${friends.length} 個）。`)

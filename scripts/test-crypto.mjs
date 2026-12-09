@@ -1,0 +1,14 @@
+// 自我檢查：加密 → 用正確密碼解密成功；用錯誤密碼得到不同 ID、且無法解密
+import { deriveFromPassword, encryptJson, decryptJson } from '../src/lib/letterCrypto.js'
+import assert from 'node:assert/strict'
+
+const a = await deriveFromPassword('a7Kp2xQ9')
+const a2 = await deriveFromPassword('a7Kp2xQ9')
+const b = await deriveFromPassword('a7Kp2xQ8')
+assert.equal(a.id, a2.id, '同一密碼要得到同一 ID')
+assert.notEqual(a.id, b.id, '不同密碼要得到不同 ID')
+assert.match(a.id, /^[0-9a-f]{64}$/)
+const file = await encryptJson(a.key, { hello: '世界' })
+assert.deepEqual(await decryptJson(a2.key, file), { hello: '世界' })
+await assert.rejects(decryptJson(b.key, file))
+console.log('✅ 加解密自我檢查通過')
