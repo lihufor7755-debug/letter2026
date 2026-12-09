@@ -1,11 +1,11 @@
-// 【暫時】小驚喜：禮物盒掉下來，前兩次點都調皮地不讓你開，第三次才打開，彈出那個人專屬的小物件
+// 【暫時】小驚喜：禮物盒掉下來。第 1 下：盒子閃開（抓不到）；第 2 下：拆緞帶時打結；第 3 下：解開、打開，彈出那個人專屬的小物件
 import { useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import confetti from 'canvas-confetti'
 import { C } from './paint.jsx'
 import { roughen } from './roughen.js'
 
-const LINES = ['還有一個小驚喜', '嘿嘿，還沒好啦～', '再按一次也不給開！', '好啦好啦，不賣關子了']
+const LINES = ['還有一個小驚喜', '嘿！抓不到我～', '欸？緞帶打結了…', '好啦好啦，不賣關子了']
 
 export default function Gift({ gift, onReplay, onNext }) {
   const [taps, setTaps] = useState(0)
@@ -14,11 +14,15 @@ export default function Gift({ gift, onReplay, onNext }) {
   const box = useRef()
   const lid = useRef()
   const item = useRef()
+  const bow = useRef()
+  const knot = useRef()
   const busy = useRef(false)
 
   useLayoutEffect(() => {
     roughen(svg.current, { amp: 0.9 })
     gsap.set(lid.current, { transformOrigin: '50% 100%' })
+    gsap.set([bow.current, knot.current], { svgOrigin: '100 68' })
+    gsap.set(knot.current, { opacity: 0, scale: 0.3 })
     gsap.set(item.current, { opacity: 0 })
     gsap.from(box.current, { y: -420, rotation: -12, duration: 0.9, ease: 'bounce.out' })
   }, [])
@@ -28,17 +32,33 @@ export default function Gift({ gift, onReplay, onNext }) {
     busy.current = true
     const n = taps + 1
     setTaps(n)
-    if (n < 3) {
-      // 調皮：盒子左右搖，蓋子想掀開又壓回去
-      gsap.timeline({ onComplete: () => (busy.current = false) })
-        .to(box.current, { rotation: n === 1 ? -9 : 9, duration: 0.09, yoyo: true, repeat: 5, ease: 'sine.inOut' })
-        .to(box.current, { rotation: 0, duration: 0.15 }, '>')
-        .to(lid.current, { y: -14, rotation: n === 1 ? -8 : 8, duration: 0.18, ease: 'power2.out' }, 0.1)
-        .to(lid.current, { y: 0, rotation: 0, duration: 0.14, ease: 'power2.in' }, 0.5)
+    const done = () => (busy.current = false)
+    if (n === 1) {
+      // 第 1 下：盒子往旁邊跳開，等一下再跳回來
+      gsap.timeline({ onComplete: done })
+        .to(box.current, { x: 78, rotation: 14, duration: 0.2, ease: 'power2.out' })
+        .to(box.current, { y: -46, duration: 0.12, ease: 'power1.out' }, 0)
+        .to(box.current, { y: 0, rotation: 0, duration: 0.3, ease: 'bounce.out' }, 0.2)
+        .to({}, { duration: 0.55 })
+        .to(box.current, { x: 0, duration: 0.3, ease: 'power2.inOut' })
+        .to(box.current, { y: -30, duration: 0.15, ease: 'power1.out' }, '<')
+        .to(box.current, { y: 0, duration: 0.3, ease: 'bounce.out' }, '<0.15')
+    } else if (n === 2) {
+      // 第 2 下：用力拉緞帶，越拉越緊，最後縮成一團死結
+      gsap.timeline({ onComplete: done })
+        .to(bow.current, { rotation: -16, duration: 0.12, yoyo: true, repeat: 5, ease: 'sine.inOut' })
+        .to(box.current, { rotation: 3, duration: 0.07, yoyo: true, repeat: 5 }, 0)
+        .to(bow.current, { scaleX: 0.55, scaleY: 1.2, duration: 0.2, ease: 'power2.in' })
+        .set(bow.current, { opacity: 0 })
+        .to(knot.current, { opacity: 1, scale: 1, duration: 0.5, ease: 'elastic.out(1.2, 0.4)' })
+        .to(knot.current, { rotation: 6, duration: 0.08, yoyo: true, repeat: 3 })
     } else {
+      // 第 3 下：結自己鬆開掉下去，蓋子彈開，小物件跳出來
       setOpened(true)
-      gsap.timeline({ onComplete: () => (busy.current = false) })
-        .to(lid.current, { y: -150, x: 50, rotation: 38, opacity: 0, duration: 0.5, ease: 'power2.out' })
+      gsap.timeline({ onComplete: done })
+        .to(knot.current, { rotation: 200, scale: 1.4, duration: 0.35, ease: 'power2.in' })
+        .to(knot.current, { y: 60, opacity: 0, duration: 0.3, ease: 'power1.in' }, '-=0.1')
+        .to(lid.current, { y: -150, x: 50, rotation: 38, opacity: 0, duration: 0.5, ease: 'power2.out' }, '-=0.15')
         .set(item.current, { opacity: 1, scale: 0.2, y: 40 })
         .to(item.current, { scale: 1, y: -110, duration: 0.8, ease: 'back.out(1.8)' }, '-=0.25')
         .call(() => confetti({ particleCount: 90, spread: 80, origin: { y: 0.55 }, colors: [C.red, C.mustard, C.olive, C.cream, '#3f8a86'] }), null, '-=0.5')
@@ -64,9 +84,17 @@ export default function Gift({ gift, onReplay, onNext }) {
             <g ref={lid}>
               <rect x="22" y="70" width="156" height="30" rx="3" fill={C.red} stroke={C.redDark} strokeWidth="2" />
               <rect x="91" y="70" width="18" height="30" fill={C.mustard} />
-              <path d="M100 70 Q70 36 56 52 Q50 66 100 70Z" fill={C.mustard} stroke="#b07f22" strokeWidth="1.6" />
-              <path d="M100 70 Q130 36 144 52 Q150 66 100 70Z" fill={C.mustard} stroke="#b07f22" strokeWidth="1.6" />
-              <circle cx="100" cy="68" r="7" fill="#d79a2c" />
+              <g ref={bow}>
+                <path d="M100 70 Q70 36 56 52 Q50 66 100 70Z" fill={C.mustard} stroke="#b07f22" strokeWidth="1.6" />
+                <path d="M100 70 Q130 36 144 52 Q150 66 100 70Z" fill={C.mustard} stroke="#b07f22" strokeWidth="1.6" />
+                <path d="M96 72 L84 96 L96 92Z M104 72 L116 96 L104 92Z" fill="#d79a2c" stroke="#b07f22" strokeWidth="1.2" />
+                <circle cx="100" cy="68" r="7" fill="#d79a2c" />
+              </g>
+              <g ref={knot} fill="none" stroke={C.mustard} strokeWidth="6" strokeLinecap="round" data-smooth>
+                <path d="M76 74 C92 46 124 92 112 60 S86 56 100 76 S128 62 98 62 C78 66 104 88 116 72" />
+                <path d="M100 70 L90 98 M100 70 L122 90" strokeWidth="5" />
+                <circle cx="100" cy="68" r="8" fill="#d79a2c" stroke="#b07f22" strokeWidth="2" />
+              </g>
             </g>
           </svg>
         </div>
