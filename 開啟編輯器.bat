@@ -18,13 +18,17 @@ if not exist node_modules (
   call npm install
 )
 
-netstat -ano | findstr /c:":5173" >nul
+rem Only treat it as "already running" if something is really LISTENING on port 5173.
+netstat -ano | findstr "LISTENING" | findstr ":5173 " >nul
 if not errorlevel 1 (
   echo.
-  echo  Editor is already running. Opening browser...
+  echo  The editor is already running in another window.
+  echo  Opening it in your browser...
   echo.
   start "" "http://localhost:5173/editor.html"
-  timeout /t 3 >nul
+  echo  You can close THIS window. Keep the other black window open.
+  echo.
+  pause
   exit /b 0
 )
 
@@ -36,5 +40,8 @@ echo  *** KEEP THIS WINDOW OPEN while you use the editor ***
 echo.
 call npm run editor
 echo.
-echo  Editor stopped.
+echo  --------------------------------------------------
+echo  The editor stopped.  If you did not close it, there is an error above.
+echo  Take a screenshot of this window and send it to me.
+echo  --------------------------------------------------
 pause
