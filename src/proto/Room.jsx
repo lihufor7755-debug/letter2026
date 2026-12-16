@@ -44,9 +44,26 @@ function Viewer({ g, onClose }) {
 function Whisper({ onClose, onSend }) {
   const [text, setText] = useState('')
   const [name, setName] = useState(() => { try { return localStorage.getItem('letter2026.nick') || '' } catch { return '' } })
+  const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
+  const sent = useRef(false) // 按鈕按下去到送完之間還是有空檔，用這個保證只送一次
+
+  async function send() {
+    if (sent.current) return
+    sent.current = true
+    setBusy(true)
+    const who = name.trim().slice(0, 20)
+    if (who) { try { localStorage.setItem('letter2026.nick', who) } catch { /* 略過 */ } }
+    try {
+      await onSend(text.trim(), who)
+    } finally {
+      setBusy(false)
+      setDone(true)
+    }
+  }
+
   return (
-    <div className="rm-sheet" onClick={onClose}>
+    <div className="rm-sheet" onClick={busy ? undefined : onClose}>
       <div className="rm-panel" onClick={(e) => e.stopPropagation()}>
         <p className="rm-who">悄悄話</p>
         {done ? (
@@ -54,27 +71,17 @@ function Whisper({ onClose, onSend }) {
         ) : (
           <>
             <p className="rm-warn" style={{ marginTop: 0 }}>只有我看得到，不會出現在回禮區。</p>
-            <textarea className="rm-whisper" rows={5} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} />
+            <textarea className="rm-whisper" rows={5} maxLength={1000} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} />
             <label className="rm-field">你的名字（選填，一封信多個人共用時可以讓我知道是誰）
-              <input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} placeholder="留空也可以" />
+              <input value={name} maxLength={20} disabled={busy} onChange={(e) => setName(e.target.value)} placeholder="留空也可以" />
             </label>
           </>
         )}
         <div className="rm-row">
-          <button type="button" className="rm-close" onClick={onClose}>{done ? '關起來' : '先不要'}</button>
+          <button type="button" className="rm-close" disabled={busy} onClick={onClose}>{done ? '關起來' : '先不要'}</button>
           {!done && (
-            <button
-              type="button"
-              className="rm-send"
-              disabled={!text.trim()}
-              onClick={async () => {
-                const who = name.trim().slice(0, 20)
-                if (who) { try { localStorage.setItem('letter2026.nick', who) } catch { /* 略過 */ } }
-                await onSend(text.trim(), who)
-                setDone(true)
-              }}
-            >
-              送出
+            <button type="button" className="rm-send" disabled={busy || !text.trim()} onClick={send}>
+              {busy ? '送出中…' : '送出'}
             </button>
           )}
         </div>
@@ -143,6 +150,7 @@ function Compose({ onClose, onSend }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  const sent = useRef(false)
 
   async function upload(e) {
     const files = [...(e.target.files || [])]
@@ -152,11 +160,19 @@ function Compose({ onClose, onSend }) {
     setItems((o) => [...o, ...got])
   }
   async function send() {
+    if (sent.current) return
     if (!items.length) return setMsg('先畫一張塗鴉，或上傳一張圖。')
     if (!nick.trim()) return setMsg('請填一個顯示的名字（可以是暱稱）。')
+    sent.current = true
     setBusy(true)
     try { localStorage.setItem('letter2026.nick', nick.trim()) } catch { /* 略過 */ }
-    await onSend({ nick: nick.trim().slice(0, 20), text: text.trim().slice(0, 300), items, type, style })
+    try {
+      await onSend({ nick: nick.trim().slice(0, 20), text: text.trim().slice(0, 300), items, type, style })
+    } catch {
+      sent.current = false
+      setBusy(false)
+      setMsg('送出失敗，請再試一次。')
+    }
   }
 
   return (
@@ -210,7 +226,7 @@ function Compose({ onClose, onSend }) {
         {msg && <p className="rm-msg">{msg}</p>}
         <p className="rm-warn">回禮區是公開的，所有朋友都看得到。</p>
         <div className="rm-row">
-          <button type="button" className="rm-close" onClick={onClose}>先不要</button>
+          <button type="button" className="rm-close" disabled={busy} onClick={onClose}>先不要</button>
           <button type="button" className="rm-send" disabled={busy} onClick={send}>{busy ? '送出中…' : '放進房間'}</button>
         </div>
       </div>
