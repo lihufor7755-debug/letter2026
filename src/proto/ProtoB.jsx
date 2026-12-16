@@ -114,7 +114,7 @@ function Forest() {
 
 const LIGHTS = [C.red, C.mustard, '#3f8a86', C.cream]
 
-function Cabin({ doorRef, personRef, armRef }) {
+function Cabin({ doorRef, personRef }) {
   return (
     <>
       {/* 雪地：奶油白，陰影帶藍灰 */}
@@ -144,49 +144,11 @@ function Cabin({ doorRef, personRef, armRef }) {
           <path d="M-15 -36h30M-15 -18h30" stroke="#22382c" strokeWidth="1.4" />
           <circle cx="9" cy="-24" r="1.9" fill={C.mustard} />
         </g>
-        {/* 人：紅格紋大衣、條紋圍巾、紅臉頰。一開始站在門裡（比門矮），之後走到門前的雪地上 */}
-        <g ref={personRef} opacity="0" data-rough="0.35">
-          <ellipse cx="0" cy="1.5" rx="13" ry="2.6" fill={C.snowShade} opacity="0.8" />
-          <g transform="scale(0.8)">
-            {/* 靴子、腿 */}
-            <path d="M-6 -6 V-1 M5 -6 V-1" stroke={C.ink} strokeWidth="3.4" />
-            <ellipse cx="-6.5" cy="0" rx="3.6" ry="2" fill={C.ink} />
-            <ellipse cx="5.5" cy="0" rx="3.6" ry="2" fill={C.ink} />
-            {/* 大衣 */}
-            <path d="M-8 -30 Q-10 -18 -13 -7 Q0 -3 13 -7 Q10 -18 8 -30 Q0 -33 -8 -30Z" fill="url(#plaid-red)" stroke={C.redDark} strokeWidth="1" />
-            <path d="M0 -29 V-6" stroke={C.redDark} strokeWidth="0.8" />
-            {/* 左手（垂著） */}
-            <path d="M-8 -27 Q-12 -19 -12.5 -13" stroke={C.redDark} strokeWidth="4.6" strokeLinecap="round" fill="none" />
-            <circle cx="-12.6" cy="-11.6" r="2.6" fill={C.red} />
-            {/* 頭：暖棕色亂翹短髮、綠色聖誕帽（帽尖垂到右邊）、鹿角從帽子後面露出、粉紅大眼睛、紅臉頰 */}
-            <g stroke={ANTLER} strokeWidth="1.9" strokeLinecap="round" fill="none">
-              <path d="M-7.8 -47 Q-10.8 -52 -10.4 -58 M-10.2 -53.4 Q-13.8 -54.6 -15 -58 M-10.5 -56 Q-8.4 -59.6 -9.2 -62.4" />
-              <path d="M7.8 -47 Q10.8 -51.6 10.6 -56.6 M10.4 -52.4 Q13.8 -53.6 14.8 -56.6" />
-            </g>
-            <path d="M-9.8 -36 Q-11.5 -44 -7 -48 Q-3 -51.5 1.5 -50.5 Q7 -50 9.8 -45 Q11.5 -40.5 10 -35.5 Q9.6 -33 8.2 -35.5 L6.5 -39 L-6.5 -39 L-8.2 -35.5 Q-9.4 -33 -9.8 -36Z" fill={HAIR} />
-            <path d="M-10.5 -37 Q-13.6 -35 -12.6 -31 Q-10.4 -32.6 -9.2 -35Z M10.5 -37 Q13.6 -35 12.6 -31 Q10.4 -32.6 9.2 -35Z" fill={HAIR} />
-            <circle cx="0" cy="-38.2" r="7.6" fill={C.skin} />
-            <path d="M-7.8 -39.5 Q-8.4 -46.5 -2 -48 Q3 -49.5 7.5 -44.5 Q8.5 -41.5 7.6 -39 Q6.2 -43.5 2.2 -43 Q0.4 -40.5 -0.6 -38 Q-1.8 -42.5 -4.8 -41.5 Q-6.4 -40.6 -7.8 -39.5Z" fill={HAIR} />
-            <path d="M-8.8 -47.2 Q-9.2 -55.4 -1.5 -58 Q5.5 -60.4 12.6 -56 Q7.5 -53 5.4 -48Z" fill={C.olive} />
-            <path d="M-9.6 -45.4 Q-2 -49 5.8 -47.8" stroke="#fbf8f2" strokeWidth="3.2" strokeLinecap="round" fill="none" />
-            <circle cx="13.4" cy="-56.6" r="2.9" fill="#fbf8f2" />
-            <circle cx="-6.4" cy="-34.2" r="2" fill="#f6b8c4" />
-            <circle cx="6.4" cy="-34.2" r="2" fill="#f6b8c4" />
-            <ellipse cx="-3.2" cy="-38.4" rx="2.1" ry="2.6" fill="#ec8da3" stroke={HAIR_DARK} strokeWidth="0.6" />
-            <ellipse cx="3.4" cy="-38.4" rx="2.1" ry="2.6" fill="#ec8da3" stroke={HAIR_DARK} strokeWidth="0.6" />
-            <path d="M-5.4 -40.2 Q-3.2 -42 -1 -40.2 M1.2 -40.2 Q3.4 -42 5.6 -40.2" stroke={HAIR_DARK} strokeWidth="1.1" fill="none" strokeLinecap="round" />
-            <circle cx="-3.9" cy="-39.2" r="0.8" fill="#fff" />
-            <circle cx="2.7" cy="-39.2" r="0.8" fill="#fff" />
-            <path d="M-1.9 -34 Q0.2 -31.6 2.3 -34 Q0.2 -33.4 -1.9 -34Z" fill="#a55a5a" />
-            {/* 圍巾 */}
-            <path d="M-8 -32 Q0 -27.5 8 -32 L8.4 -28.6 Q0 -24 -8.4 -28.6Z" fill="url(#stripe)" />
-            <path d="M3.5 -28 L4.5 -18 L8 -18.6 L7 -28.5Z" fill="url(#stripe)" />
-            {/* 右手（招手） */}
-            <g ref={armRef}>
-              <path d="M7.5 -27 Q12.5 -32 15 -39" stroke={C.redDark} strokeWidth="4.6" strokeLinecap="round" fill="none" />
-              <circle cx="15.6" cy="-41" r="2.7" fill={C.red} />
-            </g>
-          </g>
+        {/* 人：直接用畫好的角色圖（public/art/girl.webp）。一開始站在門裡，之後走到門前的雪地上。
+            她的手是收在毛領裡的，所以「打招呼」那一拍改成蹦蹦跳＋左右晃，不在原圖上另外畫手臂。 */}
+        <g ref={personRef} opacity="0">
+          <ellipse cx="0" cy="1.5" rx="14" ry="2.8" fill={C.snowShade} opacity="0.75" />
+          <image href="art/girl.webp" x="-18.7" y="-46" width="37.4" height="46" preserveAspectRatio="xMidYMax meet" />
         </g>
         {/* 窗：暖光＋窗格＋窗台上的雪 */}
         {[-48, 48].map((x) => (
@@ -330,7 +292,6 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
   const fadeRef = useRef()
   const doorRef = useRef()
   const personRef = useRef()
-  const armRef = useRef()
   const lidRef = useRef()
   const lidFaceRef = useRef()
   const letterRef = useRef()
@@ -358,7 +319,6 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
     const to = (shot, vars) => ({ ...shot, onUpdate: apply, ...vars })
     // 轉軸：以各自的外框計算（0% = 左/上，100% = 右/下）
     gsap.set(doorRef.current, { transformOrigin: '0% 50%' })
-    gsap.set(armRef.current, { transformOrigin: '0% 100%' })
     gsap.set(lidRef.current, { transformOrigin: '50% 100%' })
     gsap.set(personRef.current, { transformOrigin: '50% 100%' })
     gsap.set(letterRef.current, { transformOrigin: '50% 50%' })
@@ -373,7 +333,9 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
       .to(personRef.current, { opacity: 1, duration: 0.3 }, '<0.2')
       // 從門裡走到門前雪地（越近越大）
       .fromTo(personRef.current, { scale: 0.9, y: -1 }, { scale: 1.3, y: 14, duration: 1.5, ease: 'power1.inOut' }, '<')
-      .to(armRef.current, { rotation: -35, duration: 0.28, yoyo: true, repeat: 7, ease: 'sine.inOut' })
+      // 打招呼：蹦蹦跳三下，同時左右晃一下
+      .to(personRef.current, { y: '-=7', duration: 0.26, yoyo: true, repeat: 5, ease: 'sine.out' })
+      .to(personRef.current, { rotation: -5, duration: 0.42, yoyo: true, repeat: 3, ease: 'sine.inOut' }, '<')
       .to(cam, to(SHOTS.cabin, { duration: 1.6, ease: 'power1.inOut' }), '<')
       .to(cam, to(shotFor({ zoom: 2.4, d: 1.25, px: 318, py: 640, screenY: 0.33 }), { duration: 2.4, ease: 'power2.inOut' }), '+=0.2')
       // 停在信箱，等密碼
@@ -432,7 +394,7 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
             <SnowLayer n={50} size={2} speed={14} seed={3} />
             <Layer depth={0.55} layerRef={L(2)} tile><Forest /></Layer>
             <Layer depth={1} layerRef={L(3)}>
-              <Cabin doorRef={doorRef} personRef={personRef} armRef={armRef} />
+              <Cabin doorRef={doorRef} personRef={personRef} />
             </Layer>
             <SnowLayer n={40} size={4.5} speed={9} seed={11} />
             <Layer depth={1.25} layerRef={L(4)}>
