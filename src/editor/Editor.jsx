@@ -22,6 +22,8 @@ const CATEGORIES = [
   ['symbols', '💖 符號'],
 ]
 
+const SITE_URL = 'https://lihufor7755-debug.github.io/letter2026/'
+
 const blankFriend = (prev) => ({
   name: '',
   password: '',
@@ -69,6 +71,7 @@ export default function Editor() {
   const [stickers, setStickers] = useState([])
   const [selected, setSelected] = useState(null)
   const [preview, setPreview] = useState(false)
+  const [copied, setCopied] = useState('')
   const [build, setBuild] = useState(null) // null | { busy } | { ok, output, check }
   const [sync, setSync] = useState(null) // null | { hasKey, input, msg }
   const [cropping, setCropping] = useState(null) // { kind: 'photo'|'sticker', src }
@@ -159,6 +162,24 @@ export default function Editor() {
       window.removeEventListener('beforeunload', onUnload)
     }
   })
+
+  // 一鍵複製：瀏覽器擋住剪貼簿時，退回用隱藏的輸入框複製
+  async function copy(text, tag) {
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      const ta = document.createElement('textarea')
+      ta.value = text
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      ta.remove()
+    }
+    setCopied(tag)
+    setTimeout(() => setCopied(''), 1600)
+  }
 
   function addFriend() {
     setFriends((fs) => [...fs, blankFriend(fs[fs.length - 1])])
@@ -433,6 +454,15 @@ export default function Editor() {
             {friend.password ? (
               <div className="ed-row">
                 <code className="ed-pw">{friend.password}</code>
+                <button type="button" className="btn primary" onClick={() => copy(friend.password, 'pw')}>
+                  {copied === 'pw' ? '✓ 已複製' : '複製密碼'}
+                </button>
+                <button type="button" className="btn" onClick={() => copy(SITE_URL, 'link')}>
+                  {copied === 'link' ? '✓ 已複製' : '複製連結'}
+                </button>
+                <button type="button" className="btn" onClick={() => copy(`${SITE_URL}\n密碼：${friend.password}`, 'both')}>
+                  {copied === 'both' ? '✓ 已複製' : '連結＋密碼'}
+                </button>
                 <button
                   type="button"
                   className="btn"

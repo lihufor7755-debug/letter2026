@@ -43,6 +43,7 @@ function Viewer({ g, onClose }) {
 
 function Whisper({ onClose, onSend }) {
   const [text, setText] = useState('')
+  const [name, setName] = useState(() => { try { return localStorage.getItem('letter2026.nick') || '' } catch { return '' } })
   const [done, setDone] = useState(false)
   return (
     <div className="rm-sheet" onClick={onClose}>
@@ -54,11 +55,28 @@ function Whisper({ onClose, onSend }) {
           <>
             <p className="rm-warn" style={{ marginTop: 0 }}>只有我看得到，不會出現在回禮區。</p>
             <textarea className="rm-whisper" rows={5} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} />
+            <label className="rm-field">你的名字（選填，一封信多個人共用時可以讓我知道是誰）
+              <input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} placeholder="留空也可以" />
+            </label>
           </>
         )}
         <div className="rm-row">
           <button type="button" className="rm-close" onClick={onClose}>{done ? '關起來' : '先不要'}</button>
-          {!done && <button type="button" className="rm-send" disabled={!text.trim()} onClick={async () => { await onSend(text.trim()); setDone(true) }}>送出</button>}
+          {!done && (
+            <button
+              type="button"
+              className="rm-send"
+              disabled={!text.trim()}
+              onClick={async () => {
+                const who = name.trim().slice(0, 20)
+                if (who) { try { localStorage.setItem('letter2026.nick', who) } catch { /* 略過 */ } }
+                await onSend(text.trim(), who)
+                setDone(true)
+              }}
+            >
+              送出
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -291,7 +309,7 @@ export default function Room({ letterId, onReplay, owner = false, data = null, o
       {panel === 'compose' && <Compose onClose={() => setPanel(null)} onSend={handleSend} />}
       {panel === 'whispers' && <Whispers list={whispers} onClose={() => setPanel(null)} />}
       {panel === 'people' && <People list={people} onClose={() => setPanel(null)} />}
-      {panel === 'whisper' && <Whisper onClose={() => setPanel(null)} onSend={(text) => sendWhisper({ id: letterId, text })} />}
+      {panel === 'whisper' && <Whisper onClose={() => setPanel(null)} onSend={(text, name) => sendWhisper({ id: letterId, text, name })} />}
       <div ref={intro} className="rm-intro">{owner ? '回到小屋…' : '走進小屋…'}</div>
     </div>
   )

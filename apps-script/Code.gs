@@ -169,6 +169,10 @@ function saveWhisper(ss, id, data, list) {
   var rows = list.getRange(2, 1, list.getLastRow() - 1, 2).getValues();
   var name = '';
   rows.forEach(function (r) { if (String(r[0]).trim() === id) name = r[1]; });
+  // 朋友自己填了名字就用他填的；一封信多人共用時才分得出是誰
+  var who = clip(data.name, 20);
+  if (who && who !== name) name = who + '・' + name;
+  else if (who) name = who;
   ss.getSheetByName(WHISPER).appendRow([new Date(), id, name, text]);
   return reply('ok');
 }

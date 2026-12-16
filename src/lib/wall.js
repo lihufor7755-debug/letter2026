@@ -87,8 +87,8 @@ export async function moveGifts({ id, key, moves }) {
   await postJson({ event: 'move', id, key, moves })
 }
 
-/** 悄悄話：只有你（試算表的擁有者）看得到 */
-export async function sendWhisper({ id, text }) {
+/** 悄悄話：只有你（試算表的擁有者）看得到。name 是朋友自己填的，可留空 */
+export async function sendWhisper({ id, text, name }) {
   if (!wallIsLive) return
-  await postJson({ id, event: 'whisper', text })
+  await postJson({ id, event: 'whisper', text, name })
 }
