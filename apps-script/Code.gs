@@ -302,7 +302,16 @@ function doGet(e) {
   }
   if (e && e.parameter && e.parameter.action === 'wall') {
     var unlocked = String(e.parameter.code || '') === WALL_CODE;
-    var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(WALL);
+    var ss2 = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss2.getSheetByName(WALL);
+    // 每次讀取都看名單上「現在」的設定，所以你之後把某人改成網友，他以前放的回禮也會跟著鎖起來
+    var circleOf = {};
+    var lsh = ss2.getSheetByName(LIST);
+    if (lsh && lsh.getLastRow() > 1) {
+      lsh.getRange(2, 1, lsh.getLastRow() - 1, 10).getValues().forEach(function (r) {
+        if (r[0]) circleOf[String(r[0]).trim()] = String(r[9]) === 'online' ? 'online' : 'real';
+      });
+    }
     var out = [];
     if (sh && sh.getLastRow() > 1) {
       sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues().forEach(function (r, i) {
@@ -311,7 +320,8 @@ function doGet(e) {
         try { items = JSON.parse(r[4]); } catch (err) {}
         var meta = readMeta(r[6], i);
         var g = { time: new Date(r[0]).getTime(), nick: r[2], uid: meta.uid, type: meta.type, style: meta.style, x: meta.x, y: meta.y };
-        if (meta.circle === 'online' && !unlocked) {
+        var circle = circleOf[String(r[1]).trim()] || meta.circle || 'real';
+        if (circle === 'online' && !unlocked) {
           // 上鎖：原圖網址和留言都不送出去，只給那張 16×16 的馬賽克
           g.locked = true;
           g.mo = meta.mo || '';
