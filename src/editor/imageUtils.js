@@ -66,3 +66,27 @@ export async function giftFileToDataUrl(file, maxSide = 700) {
   const webp = canvas.toDataURL('image/webp', 0.9)
   return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/png')
 }
+
+/**
+ * 馬賽克縮圖：把圖縮成 16×16 存成 data URL（約幾百位元組）。
+ * 用途：上鎖的回禮只會把這張小圖傳給對方，原圖留在伺服器那邊不送出。
+ * 16×16 還原不回原圖，所以就算對方存檔或截圖，也只拿得到馬賽克。
+ */
+export async function makeMosaic(dataUrl, size = 16) {
+  const img = await new Promise((ok, fail) => {
+    const im = new Image()
+    im.onload = () => ok(im)
+    im.onerror = fail
+    im.src = dataUrl
+  })
+  const c = document.createElement('canvas')
+  const ratio = img.naturalHeight / img.naturalWidth || 1
+  c.width = size
+  c.height = Math.max(1, Math.round(size * ratio))
+  const g = c.getContext('2d')
+  g.fillStyle = '#fff'
+  g.fillRect(0, 0, c.width, c.height)
+  g.drawImage(img, 0, 0, c.width, c.height)
+  const webp = c.toDataURL('image/webp', 0.8)
+  return webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/png')
+}

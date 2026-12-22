@@ -6,8 +6,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { C } from './paint.jsx'
-import { cardFileToDataUrl } from '../editor/imageUtils.js'
-import { listGifts, moveGifts, myGiftUids, postGift, sendWhisper, wallIsLive } from '../lib/wall.js'
+import { cardFileToDataUrl, makeMosaic } from '../editor/imageUtils.js'
+import { forgetCode, listGifts, moveGifts, myGiftUids, postGift, rememberCode, savedCode, sendWhisper, wallIsLive } from '../lib/wall.js'
 import Doodle from './Doodle.jsx'
 import Zoom from './Zoom.jsx'
 import RoomArt from './RoomArt.jsx'
@@ -17,10 +17,25 @@ import GiftLook, { COUNTS, TYPE_NAMES } from './giftLooks.jsx'
 // Google 雲端硬碟的圖片可以指定寬度，檢視用小圖，放大才抓原圖，手機省流量
 const sized = (url, w) => (/lh3\.googleusercontent\.com\/d\//.test(url) ? `${url}=w${w}` : url)
 
-function Viewer({ g, onClose }) {
+function Viewer({ g, onClose, onUnlock }) {
   const [k, setK] = useState(0)
   const [zoom, setZoom] = useState(false)
-  const it = g.items[k]
+  const it = g.items?.[k]
+
+  if (g.locked)
+    return (
+      <div className="rm-sheet" onClick={onClose}>
+        <div className="rm-panel" onClick={(e) => e.stopPropagation()}>
+          <p className="rm-who">{g.nick || '匿名'} 的回禮</p>
+          <p className="rm-locked-note">🔒 請輸入四字密碼</p>
+          <div className="rm-row">
+            <button type="button" className="rm-close" onClick={onClose}>關起來</button>
+            <button type="button" className="rm-send" onClick={onUnlock}>輸入密碼</button>
+          </div>
+        </div>
+      </div>
+    )
+
   return (
     <div className="rm-sheet rm-viewer" onClick={onClose}>
       <div className="rm-panel" onClick={(e) => e.stopPropagation()}>
@@ -135,11 +150,49 @@ function People({ list, onClose }) {
   )
 }
 
-/**
- * 小屋裡面。兩種模式：
- *   朋友（預設）：看得到大家的回禮，可以自己回禮、寫悄悄話給你
- *   你自己（owner）：同一個房間，但看得到全部（含被隱藏的回禮）、所有悄悄話和名單
- */
+// 有馬賽克或上鎖的回禮時：輸入四字密碼才看得到內容和照片
+function Unlock({ onClose, onTry }) {
+  const [code, setCode] = useState('')
+  const [state, setState] = useState('idle') // idle | checking | wrong
+  const [shake, setShake] = useState(0)
+
+  async function submit(e) {
+    e?.preventDefault?.()
+    if (state === 'checking') return
+    setState('checking')
+    const ok = await onTry(code.trim())
+    if (ok) return
+    setState('wrong')
+    setShake((n) => n + 1)
+  }
+
+  return (
+    <div className="rm-sheet" onClick={onClose}>
+      <div className={'rm-panel' + (shake ? ' lt-shake' : '')} key={shake} onClick={(e) => e.stopPropagation()}>
+        <p className="rm-who">🔒 請輸入四字密碼</p>
+        <form className="rm-code" onSubmit={submit}>
+          <input
+            value={code}
+            onChange={(e) => { setCode(e.target.value); if (state === 'wrong') setState('idle') }}
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={12}
+            aria-label="四字密碼"
+            disabled={state === 'checking'}
+          />
+        </form>
+        {state === 'wrong' && <p className="rm-warn">密碼不對，再試一次。</p>}
+        <div className="rm-row">
+          <button type="button" className="rm-close" onClick={onClose}>先不要</button>
+          <button type="button" className="rm-send" disabled={state === 'checking' || !code.trim()} onClick={submit}>
+            {state === 'checking' ? '確認中…' : '解鎖'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // 回禮：先挑一樣東西，再放進塗鴉或圖片
 function Compose({ onClose, onSend }) {
   const [type, setType] = useState('box')
@@ -167,7 +220,10 @@ function Compose({ onClose, onSend }) {
     setBusy(true)
     try { localStorage.setItem('letter2026.nick', nick.trim()) } catch { /* 略過 */ }
     try {
-      await onSend({ nick: nick.trim().slice(0, 20), text: text.trim().slice(0, 300), items, type, style })
+      // 順手做一張 16×16 的馬賽克：這份回禮如果上鎖，別人只會看到這張
+      let mo = ''
+      try { mo = await makeMosaic(items[0].dataUrl) } catch { /* 做不出來就算了 */ }
+      await onSend({ nick: nick.trim().slice(0, 20), text: text.trim().slice(0, 300), items, type, style, mo })
     } catch {
       sent.current = false
       setBusy(false)
@@ -251,6 +307,16 @@ export default function Room({ letterId, onReplay, owner = false, data = null, o
     if (owner) return onRefresh?.()
     return listGifts().then(setGifts)
   }, [owner, onRefresh])
+
+  // 試解鎖碼：對了就帶著碼重抓一次，網友的回禮才會回傳原圖
+  async function tryCode(code) {
+    const list = await listGifts(code)
+    if (list.some((g) => g.locked)) return false
+    rememberCode(code)
+    setGifts(list)
+    setPanel(null)
+    return true
+  }
   useEffect(() => { if (!owner) refresh() }, [owner, refresh])
 
   useEffect(() => {
@@ -266,6 +332,7 @@ export default function Room({ letterId, onReplay, owner = false, data = null, o
   // 朋友只拖得動自己放的那幾份（這台裝置記得 uid）；在「我的房間」你拖得動全部
   const mineUids = myGiftUids()
   const shown = withPos(raw).map((g) => ({ ...g, ...(moved[g.uid] || {}), mine: mineUids.includes(g.uid) }))
+  const anyLocked = !owner && shown.some((g) => g.locked)
   const whispers = data?.whispers || []
   const people = data?.people || []
 
@@ -277,10 +344,10 @@ export default function Room({ letterId, onReplay, owner = false, data = null, o
   }
 
   async function handleSend(g) {
-    const { type, style, ...rest } = g
+    const { type, style, mo, ...rest } = g
     const i = shown.filter((x) => x.type === type).length
     const at = defaultPos(type, i)
-    await postGift({ id: letterId, ...rest, look: { type, style, ...at } })
+    await postGift({ id: letterId, ...rest, look: { type, style, mo, ...at } })
     setPanel(null)
     await refresh()
   }
@@ -295,6 +362,9 @@ export default function Room({ letterId, onReplay, owner = false, data = null, o
         </div>
       </div>
 
+      {anyLocked && (
+        <button type="button" className="rm-unlock" onClick={() => setPanel('unlock')}>🔒 請輸入四字密碼</button>
+      )}
       <div className="rm-scrim" />
       {!owner && <button type="button" className="rm-replay" onClick={onReplay}>↻ 開場</button>}
 
@@ -321,8 +391,9 @@ export default function Room({ letterId, onReplay, owner = false, data = null, o
       </div>
 
       {!wallIsLive && !owner && <p className="rm-demo">示範模式：回禮只存在這支手機，朋友之間還看不到彼此的</p>}
-      {panel?.view && <Viewer g={panel.view} onClose={() => setPanel(null)} />}
+      {panel?.view && <Viewer g={panel.view} onClose={() => setPanel(null)} onUnlock={() => setPanel('unlock')} />}
       {panel === 'compose' && <Compose onClose={() => setPanel(null)} onSend={handleSend} />}
+      {panel === 'unlock' && <Unlock onClose={() => setPanel(null)} onTry={tryCode} />}
       {panel === 'whispers' && <Whispers list={whispers} onClose={() => setPanel(null)} />}
       {panel === 'people' && <People list={people} onClose={() => setPanel(null)} />}
       {panel === 'whisper' && <Whisper onClose={() => setPanel(null)} onSend={(text, name) => sendWhisper({ id: letterId, text, name })} />}

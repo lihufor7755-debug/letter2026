@@ -237,7 +237,8 @@ body { font-family: 'Huninn', system-ui, sans-serif; color: #fff8ec; -webkit-tap
 .ri-held { z-index: 500; }
 .ri-held .gl-svg { transform: scale(1.14) rotate(-3deg); filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.55)); }
 .ri-off { opacity: 0.5; }
-.ri-name, .ri-n, .ri-hidden { pointer-events: none; }
+.ri-name, .ri-n, .ri-hidden, .ri-lock { pointer-events: none; }
+.ri-lock { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); font-style: normal; font-size: 17px; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.6)); }
 .ri-name {
   position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); max-width: 150%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; text-shadow: 0 1px 4px #000;
@@ -346,3 +347,17 @@ body { font-family: 'Huninn', system-ui, sans-serif; color: #fff8ec; -webkit-tap
 .rm-table th, .rm-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid rgba(43, 34, 48, 0.12); }
 .rm-table th { font-weight: normal; opacity: 0.6; font-size: 13px; }
 .rm-table tr:last-child td { border-bottom: 0; }
+
+/* 解鎖碼 */
+.rm-code { display: flex; gap: 8px; }
+.rm-code input {
+  flex: 1; padding: 12px; border: 2px dashed #55683c; border-radius: 10px; background: #fffaf0;
+  font: 24px/1.2 ui-monospace, Menlo, monospace; letter-spacing: 0.4em; text-align: center; color: #2b2230; box-sizing: border-box;
+}
+.rm-code input:focus { outline: none; border-style: solid; }
+.rm-locked-note { margin: 0; font-size: 13px; opacity: 0.75; text-align: center; }
+.rm-unlock {
+  position: absolute; z-index: 12; top: calc(58px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(244, 236, 220, 0.45);
+  background: rgba(20, 10, 15, 0.55); color: #f4ecdc; font: 13px 'LXGW WenKai TC', serif; cursor: pointer; white-space: nowrap;
+}

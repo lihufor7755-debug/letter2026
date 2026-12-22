@@ -101,7 +101,7 @@ function Sock({ style = 0 }) {
   )
 }
 
-function Frame({ style = 0, src }) {
+function Frame({ style = 0, src, locked, mosaic }) {
   const wood = ['#8a5236', '#5b3424', C.mustard, '#2f6b4f', C.redDark, '#9b8a79'][style % 6]
   return (
     <svg viewBox="0 0 100 100" className="gl-svg" preserveAspectRatio="xMidYMid meet">
@@ -110,7 +110,29 @@ function Frame({ style = 0, src }) {
       </defs>
       <rect x="4" y="4" width="92" height="92" rx="2" fill={wood} />
       <rect x="12" y="12" width="76" height="76" fill="#fffaf0" />
-      {src && <image href={src} x="12" y="12" width="76" height="76" preserveAspectRatio="xMidYMid slice" clipPath={`url(#fr-${style})`} />}
+      {locked ? (
+        <>
+          {/* 上鎖：只畫那張 16×16 的馬賽克（原圖沒有傳過來）。沒有馬賽克的舊回禮就顯示毛玻璃 */}
+          {mosaic ? (
+            <image
+              href={mosaic}
+              x="12"
+              y="12"
+              width="76"
+              height="76"
+              preserveAspectRatio="xMidYMid slice"
+              clipPath={`url(#fr-${style})`}
+              style={{ imageRendering: 'pixelated' }}
+            />
+          ) : (
+            <rect x="12" y="12" width="76" height="76" fill="#c9d3e8" />
+          )}
+          <path d="M43 52 v-5 a7 7 0 0 1 14 0 v5" fill="none" stroke="#2b2230" strokeWidth="3.4" opacity="0.75" />
+          <rect x="39" y="51" width="22" height="17" rx="3" fill="#2b2230" opacity="0.75" />
+        </>
+      ) : (
+        src && <image href={src} x="12" y="12" width="76" height="76" preserveAspectRatio="xMidYMid slice" clipPath={`url(#fr-${style})`} />
+      )}
       <rect x="12" y="12" width="76" height="76" fill="none" stroke="#00000033" strokeWidth="1.5" />
       <path d="M50 4 L42 -8 M50 4 L58 -8" stroke="#00000055" strokeWidth="1.6" />
     </svg>
@@ -118,10 +140,10 @@ function Frame({ style = 0, src }) {
 }
 
 /** 一份回禮在房間裡長什麼樣子 */
-export default function GiftLook({ type = 'box', style = 0, src }) {
+export default function GiftLook({ type = 'box', style = 0, src, locked, mosaic }) {
   if (type === 'ornament') return <Ornament style={style} />
   if (type === 'sock') return <Sock style={style} />
-  if (type === 'frame') return <Frame style={style} src={src} />
+  if (type === 'frame') return <Frame style={style} src={src} locked={locked} mosaic={mosaic} />
   return <Box style={style} />
 }
 

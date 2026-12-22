@@ -90,9 +90,10 @@ function Item({ g, canMove, onOpen, onMove, stageRef }) {
       onClick={(e) => { if (!canMove) { e.preventDefault(); onOpen(g) } }}
       aria-label={`${g.nick || '匿名'} 的${TYPE_NAMES[g.type] || '回禮'}`}
     >
-      <GiftLook type={g.type} style={g.style} src={src} />
+      <GiftLook type={g.type} style={g.style} src={src} locked={g.locked} mosaic={g.mo} />
       <span className="ri-name">{g.nick || '匿名'}</span>
       {g.items?.length > 1 && <em className="ri-n">{g.items.length}</em>}
+      {g.locked && g.type !== 'frame' && <i className="ri-lock">🔒</i>}
       {g.hidden && <i className="ri-hidden">已隱藏</i>}
     </button>
   )
