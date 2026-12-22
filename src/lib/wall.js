@@ -5,6 +5,7 @@
 import config from '../tracking-config.json'
 
 const DEMO_KEY = 'letter2026.wall.demo'
+const CODE_KEY = 'letter2026.wallCode'
 export const wallIsLive = !!config.wall && !!config.endpoint
 
 const svg = (body, bg = '#f4ecdc') =>
@@ -21,11 +22,25 @@ const readDemo = () => {
   try { return JSON.parse(localStorage.getItem(DEMO_KEY) || '[]') } catch { return [] }
 }
 
-/** 回禮區所有人的回禮，新的在前 */
-export async function listGifts() {
+/** 這台裝置記住的解鎖碼（網友的回禮要用）。碼本身只存在 Apps Script，網頁不知道正確答案 */
+export const savedCode = () => {
+  try { return localStorage.getItem(CODE_KEY) || '' } catch { return '' }
+}
+export function rememberCode(code) {
+  try { localStorage.setItem(CODE_KEY, code) } catch { /* 略過 */ }
+}
+export function forgetCode() {
+  try { localStorage.removeItem(CODE_KEY) } catch { /* 略過 */ }
+}
+
+/**
+ * 回禮區所有人的回禮，新的在前。
+ * 網友的回禮如果沒帶對解鎖碼，伺服器只會回傳馬賽克縮圖，原圖網址根本不送出來。
+ */
+export async function listGifts(code = savedCode()) {
   if (!wallIsLive) return [...readDemo(), ...SEED].sort((a, b) => b.time - a.time)
   try {
-    const res = await fetch(`${config.endpoint}?action=wall`, { cache: 'no-store' })
+    const res = await fetch(`${config.endpoint}?action=wall&code=${encodeURIComponent(code)}`, { cache: 'no-store' })
     const data = await res.json()
     return Array.isArray(data) ? data : []
   } catch {

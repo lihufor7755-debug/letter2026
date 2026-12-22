@@ -26,6 +26,7 @@ const SITE_URL = 'https://lihufor7755-debug.github.io/letter2026/'
 
 const blankFriend = (prev) => ({
   name: '',
+  circle: 'real', // real = 現實朋友（回禮直接看得到）；online = 網友（回禮會上鎖＋馬賽克）
   password: '',
   passphrase: '',
   eggHint: '',
@@ -354,6 +355,7 @@ export default function Editor() {
             onClick={() => { setIdx(i); setSelected(null) }}
           >
             {f.name || '（未命名）'}
+            {f.circle === 'online' && <span title="網友：回禮會上鎖"> 🌐</span>}
             {f.passphrase && <span title="有通關密語彩蛋"> 🔐</span>}
           </button>
         ))}
@@ -369,6 +371,19 @@ export default function Editor() {
       {friend && (
         <section className="ed-form">
           <label>收信人名字<input value={friend.name} onChange={(e) => update({ name: e.target.value })} /></label>
+
+          <fieldset>
+            <legend>這位是誰</legend>
+            <div className="rm-tabs ed-circle">
+              <button type="button" className={(friend.circle || 'real') === 'real' ? 'on' : ''} onClick={() => update({ circle: 'real' })}>現實朋友</button>
+              <button type="button" className={friend.circle === 'online' ? 'on' : ''} onClick={() => update({ circle: 'online' })}>網友</button>
+            </div>
+            <p className="muted">
+              {friend.circle === 'online'
+                ? '他放進房間的回禮會上鎖：畫框打馬賽克，其他點不開，要輸入解鎖碼才看得到內容和照片。'
+                : '他放進房間的回禮，大家都直接看得到。'}
+            </p>
+          </fieldset>
 
           <fieldset>
             <legend>卡片圖（Canva 匯出的 PNG／JPG／GIF）</legend>

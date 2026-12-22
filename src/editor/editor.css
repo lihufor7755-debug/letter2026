@@ -90,3 +90,7 @@ body { background: #f4efe8; }
 .ed-check { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .ed-check .good { color: #2f6b3a; }
 .ed-check .bad { color: #b8393a; font-weight: bold; }
+/* 現實朋友／網友 */
+.ed-circle { display: flex; gap: 8px; }
+.ed-circle button { flex: 1; padding: 9px; border: 1px solid #b9a98a; border-radius: 999px; background: transparent; font: inherit; color: #2b2230; cursor: pointer; }
+.ed-circle button.on { background: #55683c; color: #f4ecdc; border-color: #55683c; }

@@ -25,6 +25,8 @@ var WALL = '回禮';
 var WHISPER = '悄悄話';
 var FOLDER = '年末信回禮';
 var PASS = '密碼';
+// 網友的回禮要輸入這組碼才看得到內容和照片。想改就改這裡（改完要重新部署）
+var WALL_CODE = '7755';
 var EVENTS = ['opened', 'received', 'finished', 'gift', 'wall', 'whisper', 'move'];
 
 /** 第一次使用時手動執行一次：建立兩個分頁、標題列和自動計算的公式 */
@@ -39,6 +41,7 @@ function setup() {
   var list = ss.getSheetByName(LIST) || ss.insertSheet(LIST, 0);
   list.getRange('C1:L').clearContent(); // 重新建立公式欄（A、B 欄的信件 ID 和名字保留）
   list.getRange('A1:H1').setValues([['信件 ID', '名字', '已開信', '看完卡片', '拆了禮物', '回禮數', '悄悄話數', '狀態']]).setFontWeight('bold');
+  list.getRange('J1').setValue('性質').setFontWeight('bold'); // real＝現實朋友，online＝網友（回禮會上鎖）
   list.setFrozenRows(1);
   var count = function (sheet, evt) {
     return '=ARRAYFORMULA(IF(A2:A="","",IF(COUNTIFS(\'' + LOG + '\'!B:B,A2:A,\'' + LOG + '\'!C:C,"' + evt + '")>0,"✅","")))';
@@ -50,8 +53,8 @@ function setup() {
   list.getRange('G2').setFormula('=ARRAYFORMULA(IF(A2:A="","",COUNTIFS(\'' + WHISPER + '\'!B:B,A2:A)))');
   list.getRange('H2').setFormula(
     '=ARRAYFORMULA(IF(A2:A="","",IF(E2:E="✅","拆了禮物",IF(D2:D="✅","看完卡片",IF(C2:C="✅","已開信","未領取")))))');
-  list.getRange('J1:K1').setValues([['總覽', '']]).setFontWeight('bold');
-  list.getRange('J2:K6').setValues([
+  list.getRange('L1:M1').setValues([['總覽', '']]).setFontWeight('bold');
+  list.getRange('L2:M6').setValues([
     ['總共幾封', '=COUNTA(A2:A)'],
     ['已開信', '=COUNTIF(C2:C,"✅")'],
     ['看完卡片', '=COUNTIF(D2:D,"✅")'],
@@ -120,16 +123,22 @@ function syncAll(data) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var friends = (data.friends || []).slice(0, 500);
   var ids = [];
+  var circles = [];
   var rows = [];
   friends.forEach(function (f) {
     var id = String(f.id || '');
     if (!/^[0-9a-f]{64}$/.test(id)) return;
     ids.push([id, clip(f.name, 40)]);
+    circles.push([f.circle === 'online' ? 'online' : 'real']);
     rows.push([clip(f.name, 40), clip(f.password, 8), clip(f.passphrase, 60), f.gift ? '有' : '', f.pages || '', id.slice(0, 12)]);
   });
   var list = ss.getSheetByName(LIST);
   list.getRange(2, 1, Math.max(1, list.getMaxRows() - 1), 2).clearContent();
-  if (ids.length) list.getRange(2, 1, ids.length, 2).setValues(ids);
+  list.getRange(2, 10, Math.max(1, list.getMaxRows() - 1), 1).clearContent();
+  if (ids.length) {
+    list.getRange(2, 1, ids.length, 2).setValues(ids);
+    list.getRange(2, 10, circles.length, 1).setValues(circles);
+  }
   var pass = ss.getSheetByName(PASS);
   pass.getRange(2, 1, Math.max(1, pass.getMaxRows() - 1), 6).clearContent();
   if (rows.length) pass.getRange(2, 1, rows.length, 6).setValues(rows);
@@ -152,11 +161,19 @@ function saveWall(ss, id, data) {
   });
   if (!saved.length) return reply('ignored');
   var look = data.look || {};
+  // 這份回禮是誰放的：名單上標成網友的，回禮就要上鎖
+  var circle = 'real';
+  var lrows = list.getRange(2, 1, Math.max(1, list.getLastRow() - 1), 10).getValues();
+  lrows.forEach(function (r) { if (String(r[0]).trim() === id && String(r[9]) === 'online') circle = 'online'; });
+  // 馬賽克縮圖：上鎖時只送這張（限制大小，太大就不存）
+  var mo = String(look.mo || '');
+  if (!/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+\/=]{1,4000}$/.test(mo)) mo = '';
   var meta = {
     uid: /^[0-9a-f-]{36}$/i.test(String(look.uid || '')) ? String(look.uid) : Utilities.getUuid(),
     type: ['box', 'ornament', 'sock', 'frame'].indexOf(look.type) >= 0 ? look.type : 'box',
     style: Math.max(0, Math.min(11, Number(look.style) || 0)),
     x: clamp01(look.x), y: clamp01(look.y),
+    circle: circle, mo: mo,
   };
   ss.getSheetByName(WALL).appendRow([new Date(), id, clip(data.nick, 20), clip(data.text, 300), JSON.stringify(saved), true, JSON.stringify(meta)]);
   return reply('ok');
@@ -204,7 +221,7 @@ function readMeta(cell, i) {
     var m = JSON.parse(cell);
     if (m && m.uid) return m;
   } catch (err) {}
-  return { uid: 'old-' + i, type: 'box', style: i % 6, x: 0, y: 0 };
+  return { uid: 'old-' + i, type: 'box', style: i % 6, x: 0, y: 0, circle: 'real', mo: '' };
 }
 
 /** 搬動回禮的位置：朋友只能搬自己的（用信件 ID 比對），你用管理金鑰可以搬全部 */
@@ -284,6 +301,7 @@ function doGet(e) {
     return ContentService.createTextOutput(JSON.stringify(lobbyData(String(e.parameter.key || '')))).setMimeType(ContentService.MimeType.JSON);
   }
   if (e && e.parameter && e.parameter.action === 'wall') {
+    var unlocked = String(e.parameter.code || '') === WALL_CODE;
     var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(WALL);
     var out = [];
     if (sh && sh.getLastRow() > 1) {
@@ -292,7 +310,17 @@ function doGet(e) {
         var items = [];
         try { items = JSON.parse(r[4]); } catch (err) {}
         var meta = readMeta(r[6], i);
-        out.push({ time: new Date(r[0]).getTime(), nick: r[2], text: r[3], items: items, uid: meta.uid, type: meta.type, style: meta.style, x: meta.x, y: meta.y });
+        var g = { time: new Date(r[0]).getTime(), nick: r[2], uid: meta.uid, type: meta.type, style: meta.style, x: meta.x, y: meta.y };
+        if (meta.circle === 'online' && !unlocked) {
+          // 上鎖：原圖網址和留言都不送出去，只給那張 16×16 的馬賽克
+          g.locked = true;
+          g.mo = meta.mo || '';
+          g.items = [];
+        } else {
+          g.text = r[3];
+          g.items = items;
+        }
+        out.push(g);
       });
     }
     out.sort(function (a, b) { return b.time - a.time; });
