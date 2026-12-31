@@ -23,9 +23,12 @@ const CATEGORIES = [
 ]
 
 const SITE_URL = 'https://lihufor7755-debug.github.io/letter2026/'
+// 跨年版的連結要帶 ?s=ny，開場才知道要放城市天台那一套（那時還沒輸入密碼，讀不到信裡的設定）
+const linkFor = (f) => (f?.season === 'ny' ? `${SITE_URL}?s=ny` : SITE_URL)
 
 const blankFriend = (prev) => ({
   name: '',
+  season: 'ny', // xmas = 聖誕版開場與房間；ny = 跨年版
   circle: 'real', // real = 現實朋友（回禮直接看得到）；online = 網友（回禮會上鎖＋馬賽克）
   password: '',
   passphrase: '',
@@ -355,6 +358,7 @@ export default function Editor() {
             onClick={() => { setIdx(i); setSelected(null) }}
           >
             {f.name || '（未命名）'}
+            {f.season === 'ny' && <span title="跨年版"> 🎆</span>}
             {f.circle === 'online' && <span title="網友：回禮會上鎖"> 🌐</span>}
             {f.passphrase && <span title="有通關密語彩蛋"> 🔐</span>}
           </button>
@@ -371,6 +375,19 @@ export default function Editor() {
       {friend && (
         <section className="ed-form">
           <label>收信人名字<input value={friend.name} onChange={(e) => update({ name: e.target.value })} /></label>
+
+          <fieldset>
+            <legend>這封信是哪一季</legend>
+            <div className="rm-tabs ed-circle">
+              <button type="button" className={(friend.season || 'xmas') === 'xmas' ? 'on' : ''} onClick={() => update({ season: 'xmas' })}>🎄 聖誕</button>
+              <button type="button" className={friend.season === 'ny' ? 'on' : ''} onClick={() => update({ season: 'ny' })}>🎆 跨年</button>
+            </div>
+            <p className="muted">
+              {friend.season === 'ny'
+                ? '開場是城市天台看煙火，回禮放在跨年房間（願望籤、氣球、鞭炮、相框）。他可以去聖誕房間參觀，但不能在那裡放東西。'
+                : '開場是雪夜小屋，回禮放在聖誕房間（禮物盒、吊飾、襪子、畫框）。'}
+            </p>
+          </fieldset>
 
           <fieldset>
             <legend>這位是誰</legend>
@@ -472,10 +489,10 @@ export default function Editor() {
                 <button type="button" className="btn primary" onClick={() => copy(friend.password, 'pw')}>
                   {copied === 'pw' ? '✓ 已複製' : '複製密碼'}
                 </button>
-                <button type="button" className="btn" onClick={() => copy(SITE_URL, 'link')}>
+                <button type="button" className="btn" onClick={() => copy(linkFor(friend), 'link')}>
                   {copied === 'link' ? '✓ 已複製' : '複製連結'}
                 </button>
-                <button type="button" className="btn" onClick={() => copy(`${SITE_URL}\n密碼：${friend.password}`, 'both')}>
+                <button type="button" className="btn" onClick={() => copy(`${linkFor(friend)}\n密碼：${friend.password}`, 'both')}>
                   {copied === 'both' ? '✓ 已複製' : '連結＋密碼'}
                 </button>
                 <button

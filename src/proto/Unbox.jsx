@@ -273,7 +273,7 @@ function Pager({ letter, sizes, prep, onFinish }) {
   )
 }
 
-export default function Unbox({ letter, letterId, onReplay }) {
+export default function Unbox({ letter, letterId, season = 'xmas', onReplay }) {
   const [step, setStep] = useState('seal') // seal → opening → pull → out → folded → open → gift → end
   const [eggDone, setEggDone] = useState(false)
   const sizes = usePageSizes(letter)
@@ -423,7 +423,7 @@ export default function Unbox({ letter, letterId, onReplay }) {
         ) : (
           <Gift gift={letter?.gift} onReplay={onReplay} onOpened={() => track(letterId, 'gift')} onNext={() => setStep('end')} />
         ))}
-      {step === 'end' && <Room letterId={letterId} onReplay={onReplay} />}
+      {step === 'end' && <Room letterId={letterId} season={season} onReplay={onReplay} />}
       <div className="pb-paper" />
     </div>
   )

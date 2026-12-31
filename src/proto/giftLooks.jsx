@@ -16,7 +16,15 @@ const BOX_COLORS = [
 ]
 const PLAIDS = ['url(#plaid-red)', 'url(#plaid-green)', 'url(#star-red)']
 
-export const COUNTS = { box: 9, ornament: 8, sock: 6, frame: 6 }
+export const COUNTS = { box: 9, ornament: 8, sock: 6, frame: 6, wish: 6, balloon: 6, cracker: 5 }
+
+// 跨年房間的四個區
+export const NY_ZONES = {
+  wish: { x: [0.26, 0.74], y: [0.43, 0.52] }, // 掛在燈串上
+  balloon: { x: [0.12, 0.88], y: [0.17, 0.30] }, // 飄在上面
+  cracker: { x: [0.70, 0.93], y: [0.40, 0.56] }, // 門邊的牆上
+  frame: { x: [0.08, 0.30], y: [0.24, 0.52] }, // 左邊那面牆
+}
 
 function Box({ style = 0 }) {
   const plaid = style >= 6
@@ -139,8 +147,55 @@ function Frame({ style = 0, src, locked, mosaic }) {
   )
 }
 
+// 願望籤：吊牌，上面幾條字的筆畫（點開才看得到真的內容）
+function Wish({ style = 0 }) {
+  const paper = ['#f4ecdc', '#ffe9c9', '#ffd9d2', '#dff0e6', '#e3e6fb', '#fff3b8'][style % 6]
+  return (
+    <svg viewBox="0 0 60 104" className="gl-svg">
+      <path d="M30 0 V18" stroke="#b07f22" strokeWidth="2" />
+      <path d="M8 18 H52 L46 96 Q30 104 14 96Z" fill={paper} stroke="#b9a98a" strokeWidth="1.6" />
+      <circle cx="30" cy="24" r="3" fill="none" stroke="#b9a98a" strokeWidth="1.4" />
+      <path d="M17 40 H43 M17 52 H43 M17 64 H37" stroke="#9c8f7a" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M14 96 Q30 104 46 96" fill="none" stroke="#b9a98a" strokeWidth="1.6" />
+    </svg>
+  )
+}
+
+// 氣球
+function Balloon({ style = 0 }) {
+  const col = [C.red, '#e3aa3e', '#9fd0e8', '#f2a0b0', '#8fc99a', '#b79ce0'][style % 6]
+  return (
+    <svg viewBox="0 0 60 104" className="gl-svg">
+      <path d="M30 46 Q35 70 27 96" stroke={C.cream} strokeWidth="1.6" fill="none" />
+      <ellipse cx="30" cy="30" rx="23" ry="28" fill={col} />
+      <path d="M26 56 L30 48 L34 56Z" fill={col} />
+      <ellipse cx="22" cy="20" rx="6" ry="9" fill="#ffffff" opacity="0.4" transform="rotate(-20 22 20)" />
+    </svg>
+  )
+}
+
+// 鞭炮：一串紅色小炮
+function Cracker({ style = 0 }) {
+  const col = [C.red, '#c9472e', '#d4335a', '#e3aa3e', '#8e2a2e'][style % 5]
+  return (
+    <svg viewBox="0 0 54 104" className="gl-svg">
+      <path d="M27 0 V96" stroke="#8e2a2e" strokeWidth="2" />
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <g key={i}>
+          <rect x={i % 2 ? 29 : 7} y={10 + i * 14} width="18" height="12" rx="3" fill={col} stroke="#6a2024" strokeWidth="1.2" />
+          <path d={`M${i % 2 ? 29 : 7} ${16 + i * 14} h18`} stroke="#e3aa3e" strokeWidth="1.6" />
+        </g>
+      ))}
+      <path d="M27 96 q-5 6 0 8 q5 -2 0 -8" fill="#e3aa3e" />
+    </svg>
+  )
+}
+
 /** 一份回禮在房間裡長什麼樣子 */
 export default function GiftLook({ type = 'box', style = 0, src, locked, mosaic }) {
+  if (type === 'wish') return <Wish style={style} />
+  if (type === 'balloon') return <Balloon style={style} />
+  if (type === 'cracker') return <Cracker style={style} />
   if (type === 'ornament') return <Ornament style={style} />
   if (type === 'sock') return <Sock style={style} />
   if (type === 'frame') return <Frame style={style} src={src} locked={locked} mosaic={mosaic} />
@@ -148,5 +203,9 @@ export default function GiftLook({ type = 'box', style = 0, src, locked, mosaic 
 }
 
 export const TYPE_NAMES = { box: '禮物盒', ornament: '吊飾', sock: '襪子', frame: '畫框' }
+export const NY_TYPE_NAMES = { wish: '願望籤', balloon: '氣球', cracker: '鞭炮', frame: '相框' }
+/** 這一季有哪幾種可以挑 */
+export const typeNamesFor = (season) => (season === 'ny' ? NY_TYPE_NAMES : TYPE_NAMES)
+export const zonesFor = (season) => (season === 'ny' ? NY_ZONES : ZONES)
 // 每種東西在房間裡佔多寬（房間寬度的比例）
-export const SIZES = { box: 0.085, ornament: 0.055, sock: 0.05, frame: 0.1 }
+export const SIZES = { box: 0.085, ornament: 0.055, sock: 0.05, frame: 0.1, wish: 0.042, balloon: 0.055, cracker: 0.045 }

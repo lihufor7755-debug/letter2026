@@ -1,7 +1,7 @@
 // 房間裡可以拿起來拖的東西（每一樣都是一份回禮）。
 // 朋友只能拖自己放的那一份；在「我的房間」你可以拖全部。
 import { useRef, useState } from 'react'
-import GiftLook, { SIZES, TYPE_NAMES, ZONES } from './giftLooks.jsx'
+import GiftLook, { SIZES, typeNamesFor, zonesFor } from './giftLooks.jsx'
 
 // 樹上的位置：照著樹的形狀一層一層排，不然吊飾會飄在樹外面
 const TREE_SLOTS = [
@@ -13,14 +13,15 @@ const TREE_SLOTS = [
 ]
 
 // 沒有存過位置的回禮，依照種類和順序排進它該在的區域（同一份每次都排同一個位置）
-export function defaultPos(type, i) {
+export function defaultPos(type, i, season = 'xmas') {
   if (type === 'ornament') {
     const [x, y] = TREE_SLOTS[i % TREE_SLOTS.length]
     const round = Math.floor(i / TREE_SLOTS.length)
     return { x: x + round * 0.012, y: y + round * 0.01 }
   }
-  const z = ZONES[type] || ZONES.box
-  const cols = type === 'box' ? 5 : type === 'ornament' ? 3 : type === 'sock' ? 4 : 2
+  const Z = zonesFor(season)
+  const z = Z[type] || Z[Object.keys(Z)[0]]
+  const cols = { box: 5, ornament: 3, sock: 4, frame: 2, wish: 6, balloon: 5, cracker: 3 }[type] || 3
   const col = i % cols
   const row = Math.floor(i / cols)
   const t = cols === 1 ? 0.5 : col / (cols - 1)
@@ -31,17 +32,17 @@ export function defaultPos(type, i) {
   }
 }
 
-export function withPos(list) {
+export function withPos(list, season = 'xmas') {
   const seen = {}
   return (list || []).map((g) => {
-    const type = g.type || 'box'
+    const type = g.type || (season === 'ny' ? 'wish' : 'box')
     const i = (seen[type] = (seen[type] ?? -1) + 1)
     const has = Number(g.x) > 0 || Number(g.y) > 0
-    return { ...g, type, ...(has ? { x: Number(g.x), y: Number(g.y) } : defaultPos(type, i)) }
+    return { ...g, type, ...(has ? { x: Number(g.x), y: Number(g.y) } : defaultPos(type, i, season)) }
   })
 }
 
-function Item({ g, canMove, onOpen, onMove, stageRef }) {
+function Item({ g, canMove, onOpen, onMove, stageRef, season }) {
   const drag = useRef(null)
   const [pos, setPos] = useState(null) // 拖曳中的暫時位置
   const [held, setHeld] = useState(false)
@@ -88,7 +89,7 @@ function Item({ g, canMove, onOpen, onMove, stageRef }) {
       onPointerUp={up}
       onPointerCancel={up}
       onClick={(e) => { if (!canMove) { e.preventDefault(); onOpen(g) } }}
-      aria-label={`${g.nick || '匿名'} 的${TYPE_NAMES[g.type] || '回禮'}`}
+      aria-label={`${g.nick || '匿名'} 的${typeNamesFor(season)[g.type] || '回禮'}`}
     >
       <GiftLook type={g.type} style={g.style} src={src} locked={g.locked} mosaic={g.mo} />
       <span className="ri-name">{g.nick || '匿名'}</span>
@@ -99,7 +100,7 @@ function Item({ g, canMove, onOpen, onMove, stageRef }) {
   )
 }
 
-export default function RoomItems({ list, myId, owner, onOpen, onMove, stageRef }) {
+export default function RoomItems({ list, myId, owner, onOpen, onMove, stageRef, season = 'xmas' }) {
   return (
     <>
       {list.map((g) => (
@@ -110,6 +111,7 @@ export default function RoomItems({ list, myId, owner, onOpen, onMove, stageRef 
           onOpen={onOpen}
           onMove={onMove}
           stageRef={stageRef}
+          season={season}
         />
       ))}
     </>

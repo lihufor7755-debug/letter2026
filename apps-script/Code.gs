@@ -170,7 +170,8 @@ function saveWall(ss, id, data) {
   if (!/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+\/=]{1,4000}$/.test(mo)) mo = '';
   var meta = {
     uid: /^[0-9a-f-]{36}$/i.test(String(look.uid || '')) ? String(look.uid) : Utilities.getUuid(),
-    type: ['box', 'ornament', 'sock', 'frame'].indexOf(look.type) >= 0 ? look.type : 'box',
+    type: ['box', 'ornament', 'sock', 'frame', 'wish', 'balloon', 'cracker'].indexOf(look.type) >= 0 ? look.type : 'box',
+    season: look.season === 'ny' ? 'ny' : 'xmas',
     style: Math.max(0, Math.min(11, Number(look.style) || 0)),
     x: clamp01(look.x), y: clamp01(look.y),
     circle: circle, mo: mo,
@@ -221,7 +222,7 @@ function readMeta(cell, i) {
     var m = JSON.parse(cell);
     if (m && m.uid) return m;
   } catch (err) {}
-  return { uid: 'old-' + i, type: 'box', style: i % 6, x: 0, y: 0, circle: 'real', mo: '' };
+  return { uid: 'old-' + i, type: 'box', style: i % 6, x: 0, y: 0, circle: 'real', mo: '', season: 'xmas' };
 }
 
 /** 搬動回禮的位置：朋友只能搬自己的（用信件 ID 比對），你用管理金鑰可以搬全部 */
@@ -284,7 +285,7 @@ function lobbyData(key) {
       who: nameOf[String(r[1]).trim()] || '',
       nick: r[2], text: r[3], items: items,
       hidden: r[5] === false || String(r[5]).toUpperCase() === 'FALSE',
-      uid: meta.uid, type: meta.type, style: meta.style, x: meta.x, y: meta.y,
+      uid: meta.uid, type: meta.type, style: meta.style, x: meta.x, y: meta.y, season: meta.season || 'xmas',
     };
   });
   var people = rows(LIST, 8).map(function (r) {
@@ -319,7 +320,7 @@ function doGet(e) {
         var items = [];
         try { items = JSON.parse(r[4]); } catch (err) {}
         var meta = readMeta(r[6], i);
-        var g = { time: new Date(r[0]).getTime(), nick: r[2], uid: meta.uid, type: meta.type, style: meta.style, x: meta.x, y: meta.y };
+        var g = { time: new Date(r[0]).getTime(), nick: r[2], uid: meta.uid, type: meta.type, style: meta.style, x: meta.x, y: meta.y, season: meta.season || 'xmas' };
         var circle = circleOf[String(r[1]).trim()] || meta.circle || 'real';
         if (circle === 'online' && !unlocked) {
           // 上鎖：原圖網址和留言都不送出去，只給那張 16×16 的馬賽克

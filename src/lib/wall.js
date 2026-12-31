@@ -62,7 +62,7 @@ async function postJson(body) {
  * 送出回禮
  *   items = [{ kind: 'doodle' | 'card', dataUrl }]
  *   nick  = 朋友自己填的暱稱
- *   look  = { type: 'box' | 'ornament' | 'sock' | 'frame', style, x, y } 這份回禮長什麼樣、擺在哪
+ *   look  = { type, style, x, y, season } 這份回禮長什麼樣、擺在哪一間房間
  */
 export async function postGift({ id, nick, text, items, look }) {
   // uid 在這裡產生：送出用 no-cors 收不到回應，先記起來，之後才知道哪一份是自己放的

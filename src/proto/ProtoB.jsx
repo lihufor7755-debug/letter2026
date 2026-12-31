@@ -10,6 +10,7 @@ import gsap from 'gsap'
 import { C, Defs, Flake, SnowLayer, rng } from './paint.jsx'
 import Unbox from './Unbox.jsx'
 import { roughen } from './roughen.js'
+import { NYFar, NYNear, NYSky, Rooftop } from './NYScene.jsx'
 import LockTag from './LockTag.jsx'
 import { track } from '../lib/track.js'
 import { PASSWORD_PATTERN, decryptJson, deriveFromPassword } from '../lib/letterCrypto.js'
@@ -193,23 +194,34 @@ function Cabin({ doorRef, personRef }) {
   )
 }
 
-function Mailbox({ lidRef, lidFaceRef, letterRef, lockRef, shackleRef }) {
+function Mailbox({ lidRef, lidFaceRef, letterRef, lockRef, shackleRef, season = 'xmas' }) {
+  const ny = season === 'ny'
   // 正面看的信箱：拱形箱身，中間是投信口（蓋子以底邊為軸往前翻下來），信從投信口朝鏡頭飛出來
   const arch = (w, top, bottom = -68) => `M${-w} ${bottom} L${-w} ${top + w * 0.75} Q${-w} ${top} 0 ${top} Q${w} ${top} ${w} ${top + w * 0.75} L${w} ${bottom}Z`
   return (
     <>
-      <path d="M-3000 790 L-200 790 Q150 700 620 760 L3400 760 L3400 1100 L-3000 1100Z" fill={C.cream} />
-      <path d="M180 770 Q300 740 440 760" stroke={C.snowShade} strokeWidth="4" fill="none" strokeLinecap="round" />
+      {ny ? (
+        <>
+          <path d="M-3000 782 H3400 V1100 H-3000Z" fill="#4a4f66" />
+          <path d="M-3000 782 H3400" stroke="#8d93ad" strokeWidth="3" />
+          <path d="M-3000 872 H3400 M-3000 976 H3400" stroke="#383c50" strokeWidth="2.6" />
+        </>
+      ) : (
+        <>
+          <path d="M-3000 790 L-200 790 Q150 700 620 760 L3400 760 L3400 1100 L-3000 1100Z" fill={C.cream} />
+          <path d="M180 770 Q300 740 440 760" stroke={C.snowShade} strokeWidth="4" fill="none" strokeLinecap="round" />
+        </>
+      )}
       <g transform="translate(318 735)">
         {/* 木柱＋底下的雪堆 */}
         <rect x="-5" y="-70" width="10" height="74" fill={C.woodDark} />
         <path d="M-5 -60h10M-5 -40h10M-5 -20h10" stroke={C.wood} strokeWidth="1" />
-        <path d="M-18 3 Q-10 -6 0 -3 Q10 -7 18 3 Q0 8 -18 3Z" fill={C.cream} />
+        {!ny && <path d="M-18 3 Q-10 -6 0 -3 Q10 -7 18 3 Q0 8 -18 3Z" fill={C.cream} />}
         {/* 旗子（右側，立起來＝有信） */}
         <rect x="31" y="-104" width="3.4" height="30" rx="1" fill={C.woodDark} />
         <path d="M34 -104 L48 -100 L34 -95Z" fill={C.mustard} />
         {/* 箱身 */}
-        <path d={arch(31, -122)} fill={C.red} stroke={C.redDark} strokeWidth="1.6" />
+        <path d={arch(31, -122)} fill={ny ? C.redDark : C.red} stroke={ny ? "#5e1a1e" : C.redDark} strokeWidth="1.6" />
         <path d={arch(27, -117, -72)} fill="none" stroke={C.mustard} strokeWidth="1" strokeDasharray="2.5 2.5" opacity="0.9" />
         <rect x="-32" y="-72" width="64" height="5" rx="1.5" fill={C.redDark} />
         {[[-25, -80], [25, -80], [-24, -103], [24, -103]].map(([x, y], i) => (
@@ -230,7 +242,7 @@ function Mailbox({ lidRef, lidFaceRef, letterRef, lockRef, shackleRef }) {
           <path d="M0 -80 V-77" stroke={C.ink} strokeWidth="1.2" />
         </g>
         {/* 雪帽 */}
-        <path d="M-29 -110 Q-24 -128 0 -128.5 Q24 -128 29 -110 Q24 -108 19 -112.5 Q12 -107 5 -112.5 Q-3 -107 -10 -112.5 Q-18 -107 -23 -112.5 Q-26 -109 -29 -110Z" fill={C.cream} />
+        {!ny && <path d="M-29 -110 Q-24 -128 0 -128.5 Q24 -128 29 -110 Q24 -108 19 -112.5 Q12 -107 5 -112.5 Q-3 -107 -10 -112.5 Q-18 -107 -23 -112.5 Q-26 -109 -29 -110Z" fill={C.cream} />}
         {/* 信：從投信口飛出來 */}
         <g ref={letterRef} opacity="0">
           <rect x="-22" y="-103" width="44" height="29" rx="2" fill="url(#plaid-green)" />
@@ -287,6 +299,9 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
   // intro（開場動畫）→ lock（停在信箱等密碼）→ opening（開鎖、信飛出來）→ unbox（互動拆信）
   const [phase, setPhase] = useState('intro')
   const [letter, setLetter] = useState(null)
+  // 季節要在輸入密碼之前就知道（那時還解不開信），所以先看網址的 ?s=ny；解開信之後以信裡的為準
+  const urlSeason = new URLSearchParams(location.search).get('s') === 'ny' ? 'ny' : 'xmas'
+  const season = letter ? (letter.season === 'ny' ? 'ny' : 'xmas') : urlSeason
   const [letterId, setLetterId] = useState('')
   const layers = useRef([])
   const fadeRef = useRef()
@@ -389,18 +404,20 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
       {phase !== 'unbox' ? (
         <>
           <div className="pb-stage">
-            <Layer depth={0.06} layerRef={L(0)}><Sky /></Layer>
-            <Layer depth={0.25} layerRef={L(1)} tile><Mountains /></Layer>
-            <SnowLayer n={50} size={2} speed={14} seed={3} />
-            <Layer depth={0.55} layerRef={L(2)} tile><Forest /></Layer>
+            <Layer depth={0.06} layerRef={L(0)}>{season === 'ny' ? <NYSky /> : <Sky />}</Layer>
+            <Layer depth={0.25} layerRef={L(1)} tile>{season === 'ny' ? <NYFar /> : <Mountains />}</Layer>
+            {season === 'xmas' && <SnowLayer n={50} size={2} speed={14} seed={3} />}
+            <Layer depth={0.55} layerRef={L(2)} tile>{season === 'ny' ? <NYNear /> : <Forest />}</Layer>
             <Layer depth={1} layerRef={L(3)}>
-              <Cabin doorRef={doorRef} personRef={personRef} />
+              {season === 'ny'
+                ? <Rooftop doorRef={doorRef} personRef={personRef} />
+                : <Cabin doorRef={doorRef} personRef={personRef} />}
             </Layer>
-            <SnowLayer n={40} size={4.5} speed={9} seed={11} />
+            {season === 'xmas' && <SnowLayer n={40} size={4.5} speed={9} seed={11} />}
             <Layer depth={1.25} layerRef={L(4)}>
-              <Mailbox lidRef={lidRef} lidFaceRef={lidFaceRef} letterRef={letterRef} lockRef={lockRef} shackleRef={shackleRef} />
+              <Mailbox season={season} lidRef={lidRef} lidFaceRef={lidFaceRef} letterRef={letterRef} lockRef={lockRef} shackleRef={shackleRef} />
             </Layer>
-            <SnowLayer n={14} size={14} speed={6} seed={23} blur={0.6} flake />
+            {season === 'xmas' && <SnowLayer n={14} size={14} speed={6} seed={23} blur={0.6} flake />}
           </div>
           {/* 紙紋：整張畫面蓋一層，不跟鏡頭動 */}
           <div className="pb-paper" />
@@ -408,7 +425,7 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
           <div ref={fadeRef} className="proto-fade" />
         </>
       ) : (
-        <Unbox letter={letter} letterId={letterId} onReplay={onReplay} />
+        <Unbox letter={letter} letterId={letterId} season={season} onReplay={onReplay} />
       )}
     </div>
   )

@@ -77,6 +77,7 @@ for (const f of friends) {
   // 放進加密檔的內容：不含 password 和通關密語；彩蛋內容再用通關密語加密一層（巢狀加密）
   const payload = {
     name: f.name,
+    season: f.season === 'ny' ? 'ny' : 'xmas', // 決定開場和房間是聖誕還是跨年
     letter: f.letter || '',
     signature: f.signature || '',
     date: f.date || '',
@@ -109,7 +110,7 @@ for (const { f, id, key, payload } of jobs) {
   const fileText = JSON.stringify(await encryptJson(key, payload)) + '\n'
   writeFileSync(resolve(outDir, `${id}.json`), fileText)
   ids.push([id, f.name])
-  rows.push({ 名字: f.name, 密碼: f.password, 彩蛋: f.passphrase ? '有' : '—', 檔案大小: `${Math.ceil(fileText.length / 1024)} KB`, 信件ID: id.slice(0, 12) + '…' })
+  rows.push({ 名字: f.name, 季: f.season === 'ny' ? '跨年' : '聖誕', 密碼: f.password, 彩蛋: f.passphrase ? '有' : '—', 檔案大小: `${Math.ceil(fileText.length / 1024)} KB`, 信件ID: id.slice(0, 12) + '…' })
 }
 console.table(rows)
 
@@ -120,8 +121,8 @@ console.log(`\n📋 已產生 信件名單.local.tsv（貼進試算表「名單�
 
 // 5. 「密碼對照表」：名字、密碼、通關密語、小禮物…，貼進你【自己的、不分享的】試算表。只存在你電腦上（*.local.tsv 不進 GitHub）。
 // 不要貼進記錄打開次數的那份試算表（那份有網頁程式在讀）。
-const header = ['名字', '性質', '密碼', '通關密語', '提示', '彩蛋內容', '卡片頁數', '小禮物', '信件編號（前12碼）']
-const sheetRows = jobs.map(({ f, id }) => [f.name, f.circle === 'online' ? '網友' : '現實朋友', f.password, f.passphrase || '', f.eggHint || '', f.eggContent || '', f.pages?.length || (f.letter ? '文字信' : 0), f.gift?.dataUrl ? '有' : '', id.slice(0, 12)])
+const header = ['名字', '季', '性質', '密碼', '通關密語', '提示', '彩蛋內容', '卡片頁數', '小禮物', '信件編號（前12碼）']
+const sheetRows = jobs.map(({ f, id }) => [f.name, f.season === 'ny' ? '跨年' : '聖誕', f.circle === 'online' ? '網友' : '現實朋友', f.password, f.passphrase || '', f.eggHint || '', f.eggContent || '', f.pages?.length || (f.letter ? '文字信' : 0), f.gift?.dataUrl ? '有' : '', id.slice(0, 12)])
 const clean = (v) => String(v).replace(/[\t\r\n]+/g, ' ')
 writeFileSync(resolve(root, '密碼對照表.local.tsv'), [header, ...sheetRows].map((r) => r.map(clean).join('\t')).join('\n') + '\n')
 console.log('🔑 已產生 密碼對照表.local.tsv（貼進你自己的試算表；不要分享、不要貼進記錄用的那份）')

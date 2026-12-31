@@ -11,8 +11,9 @@ import { forgetCode, listGifts, moveGifts, myGiftUids, postGift, rememberCode, s
 import Doodle from './Doodle.jsx'
 import Zoom from './Zoom.jsx'
 import RoomArt from './RoomArt.jsx'
+import NYRoomArt from './NYRoomArt.jsx'
 import RoomItems, { defaultPos, withPos } from './RoomItems.jsx'
-import GiftLook, { COUNTS, TYPE_NAMES } from './giftLooks.jsx'
+import GiftLook, { COUNTS, typeNamesFor } from './giftLooks.jsx'
 
 // Google 雲端硬碟的圖片可以指定寬度，檢視用小圖，放大才抓原圖，手機省流量
 const sized = (url, w) => (/lh3\.googleusercontent\.com\/d\//.test(url) ? `${url}=w${w}` : url)
@@ -194,8 +195,9 @@ function Unlock({ onClose, onTry }) {
 }
 
 // 回禮：先挑一樣東西，再放進塗鴉或圖片
-function Compose({ onClose, onSend }) {
-  const [type, setType] = useState('box')
+function Compose({ onClose, onSend, season = 'xmas' }) {
+  const names = typeNamesFor(season)
+  const [type, setType] = useState(Object.keys(names)[0])
   const [style, setStyle] = useState(0)
   const [tab, setTab] = useState('doodle')
   const [items, setItems] = useState([])
@@ -238,7 +240,7 @@ function Compose({ onClose, onSend }) {
 
         <p className="rm-step">1・挑一樣東西</p>
         <div className="rm-tabs">
-          {Object.entries(TYPE_NAMES).map(([t, label]) => (
+          {Object.entries(names).map(([t, label]) => (
             <button key={t} type="button" className={type === t ? 'on' : ''} onClick={() => { setType(t); setStyle(0) }}>{label}</button>
           ))}
         </div>
@@ -249,7 +251,7 @@ function Compose({ onClose, onSend }) {
             </button>
           ))}
         </div>
-        {type === 'frame' && <p className="rm-note-tip">畫框會直接把你的圖掛在牆上，大家不用點開就看得到。</p>}
+        {type === 'frame' && <p className="rm-note-tip">{season === 'ny' ? '相框' : '畫框'}會直接把你的圖掛在牆上，大家不用點開就看得到。</p>}
 
         <p className="rm-step">2・放進塗鴉或圖片</p>
         <div className="rm-tabs">
@@ -295,7 +297,10 @@ function Compose({ onClose, onSend }) {
  *   朋友（預設）：看得到大家的回禮，可以自己回禮、寫悄悄話給你，並拖自己那一份換位置
  *   你自己（owner）：同一個房間，但看得到全部（含被隱藏的）、所有悄悄話和名單，而且可以拖全部
  */
-export default function Room({ letterId, onReplay, owner = false, data = null, onRefresh, authKey }) {
+export default function Room({ letterId, onReplay, owner = false, data = null, onRefresh, authKey, season = 'xmas' }) {
+  // 正在看哪一間（可以去看另一季的房間，但只有自己那一季才能放東西）
+  const [room, setRoom] = useState(season)
+  const mySeason = season
   const [gifts, setGifts] = useState(null)
   const [panel, setPanel] = useState(null) // 'compose' | 'whisper' | 'whispers' | 'people' | { view: gift }
   const [moved, setMoved] = useState({}) // 剛拖過、還沒重新抓資料的位置
@@ -331,7 +336,8 @@ export default function Room({ letterId, onReplay, owner = false, data = null, o
   const raw = owner ? data?.gifts : gifts
   // 朋友只拖得動自己放的那幾份（這台裝置記得 uid）；在「我的房間」你拖得動全部
   const mineUids = myGiftUids()
-  const shown = withPos(raw).map((g) => ({ ...g, ...(moved[g.uid] || {}), mine: mineUids.includes(g.uid) }))
+  const inRoom = (raw || []).filter((g) => (g.season === 'ny' ? 'ny' : 'xmas') === room)
+  const shown = withPos(inRoom, room).map((g) => ({ ...g, ...(moved[g.uid] || {}), mine: mineUids.includes(g.uid) }))
   const anyLocked = !owner && shown.some((g) => g.locked)
   const whispers = data?.whispers || []
   const people = data?.people || []
@@ -346,8 +352,8 @@ export default function Room({ letterId, onReplay, owner = false, data = null, o
   async function handleSend(g) {
     const { type, style, mo, ...rest } = g
     const i = shown.filter((x) => x.type === type).length
-    const at = defaultPos(type, i)
-    await postGift({ id: letterId, ...rest, look: { type, style, mo, ...at } })
+    const at = defaultPos(type, i, mySeason)
+    await postGift({ id: letterId, ...rest, look: { type, style, mo, season: mySeason, ...at } })
     setPanel(null)
     await refresh()
   }
@@ -356,9 +362,9 @@ export default function Room({ letterId, onReplay, owner = false, data = null, o
     <div className="rm">
       <div className="rm-scroll" ref={scroller}>
         <div className="rm-stage" ref={stage}>
-          <RoomArt />
+          {room === 'ny' ? <NYRoomArt /> : <RoomArt />}
           <div className="rm-glow" />
-          {raw && <RoomItems list={shown} myId={letterId} owner={owner} onOpen={(x) => setPanel({ view: x })} onMove={handleMove} stageRef={stage} />}
+          {raw && <RoomItems list={shown} myId={letterId} owner={owner} season={room} onOpen={(x) => setPanel({ view: x })} onMove={handleMove} stageRef={stage} />}
         </div>
       </div>
 
@@ -369,22 +375,32 @@ export default function Room({ letterId, onReplay, owner = false, data = null, o
       {!owner && <button type="button" className="rm-replay" onClick={onReplay}>↻ 開場</button>}
 
       <div className="rm-top">
-        <p>{owner ? '我的房間' : '回禮區'}</p>
-        <small>{raw ? `${raw.length} 份回禮・左右滑看整個房間` : '…'}</small>
+        <p>{owner ? '我的房間' : room === 'ny' ? '跨年房間' : '聖誕房間'}</p>
+        <small>{raw ? `${shown.length} 份回禮・左右滑看整個房間` : '…'}</small>
       </div>
 
-      {raw && !raw.length && <p className="rm-empty">{owner ? '還沒有人放回禮' : '還沒有人放回禮，你當第一個吧'}</p>}
+      {raw && !shown.length && <p className="rm-empty">{room !== mySeason || owner ? '這間還沒有人放回禮' : '還沒有人放回禮，你當第一個吧'}</p>}
 
       <div className="rm-actions">
         {owner ? (
           <>
             <button type="button" className="rm-send" onClick={() => setPanel('whispers')}>悄悄話 {whispers.length}</button>
             <button type="button" className="rm-ghost" onClick={() => setPanel('people')}>名單 {people.length}</button>
+            <button type="button" className="rm-ghost" onClick={() => setRoom(room === 'ny' ? 'xmas' : 'ny')}>
+              {room === 'ny' ? '🎄 聖誕房間' : '🎆 跨年房間'}
+            </button>
             <button type="button" className="rm-ghost" onClick={refresh}>↻ 更新</button>
           </>
         ) : (
           <>
-            <button type="button" className="rm-send" onClick={() => setPanel('compose')}>我也要回禮</button>
+            {room === mySeason ? (
+              <button type="button" className="rm-send" onClick={() => setPanel('compose')}>我也要回禮</button>
+            ) : (
+              <span className="rm-visit">參觀中・這間不能放東西</span>
+            )}
+            <button type="button" className="rm-ghost" onClick={() => setRoom(room === 'ny' ? 'xmas' : 'ny')}>
+              {room === 'ny' ? '🎄 去聖誕房間' : '🎆 去跨年房間'}
+            </button>
             <button type="button" className="rm-ghost" onClick={() => setPanel('whisper')}>悄悄話給我</button>
           </>
         )}
@@ -392,12 +408,12 @@ export default function Room({ letterId, onReplay, owner = false, data = null, o
 
       {!wallIsLive && !owner && <p className="rm-demo">示範模式：回禮只存在這支手機，朋友之間還看不到彼此的</p>}
       {panel?.view && <Viewer g={panel.view} onClose={() => setPanel(null)} onUnlock={() => setPanel('unlock')} />}
-      {panel === 'compose' && <Compose onClose={() => setPanel(null)} onSend={handleSend} />}
+      {panel === 'compose' && <Compose season={mySeason} onClose={() => setPanel(null)} onSend={handleSend} />}
       {panel === 'unlock' && <Unlock onClose={() => setPanel(null)} onTry={tryCode} />}
       {panel === 'whispers' && <Whispers list={whispers} onClose={() => setPanel(null)} />}
       {panel === 'people' && <People list={people} onClose={() => setPanel(null)} />}
       {panel === 'whisper' && <Whisper onClose={() => setPanel(null)} onSend={(text, name) => sendWhisper({ id: letterId, text, name })} />}
-      <div ref={intro} className="rm-intro">{owner ? '回到小屋…' : '走進小屋…'}</div>
+      <div ref={intro} className="rm-intro">{owner ? '回到小屋…' : season === 'ny' ? '走上天台…' : '走進小屋…'}</div>
     </div>
   )
 }
