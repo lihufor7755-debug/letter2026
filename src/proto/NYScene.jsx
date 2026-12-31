@@ -114,7 +114,7 @@ export function NYNear() {
 }
 
 /** 天台：樓梯間的門（和聖誕版同座標）、欄杆、燈串、氣球 */
-export function Rooftop({ doorRef, personRef }) {
+export function Rooftop({ personRef }) {
   return (
     <>
       {/* 天台地面 */}
@@ -131,43 +131,33 @@ export function Rooftop({ doorRef, personRef }) {
         <path key={i} d={`M${-560 + i * 48} 612 V638`} stroke={RAIL} strokeWidth="3" />
       ))}
 
-      {/* 樓梯間：門的座標和聖誕版完全一樣 */}
+      {/* 沒有小屋：2027 布條和氣球直接掛在燈串上 */}
       <g transform="translate(200 620)">
-        <rect x="-70" y="-78" width="140" height="78" fill="#3c4160" />
-        <path d="M-70 -60 H70 M-70 -40 H70 M-70 -20 H70" stroke="#333751" strokeWidth="2" />
-        <rect x="-78" y="-88" width="156" height="12" rx="3" fill="#4e5472" />
-        {/* 2027 布條 */}
-        <g transform="translate(0 -66)">
-          <path d="M-52 -6 Q0 2 52 -6 L52 10 Q0 18 -52 10Z" fill={C.red} stroke={C.redDark} strokeWidth="1.4" />
-          <text x="0" y="8" textAnchor="middle" fontSize="15" fontFamily="'LXGW WenKai TC', serif" fill={C.cream} data-smooth>2027</text>
-        </g>
-        {/* 門洞（裡面是暖光） */}
-        <rect x="-15" y="-52" width="30" height="52" fill={WINDOW} />
-        <rect x="-15" y="-52" width="30" height="52" fill={GOLD} opacity="0.3" />
-        {/* 人：和聖誕版同一張圖、同一個位置 */}
+        {/* 小人：和聖誕版同一張圖、同一個位置 */}
         <g ref={personRef} opacity="0">
           <ellipse cx="0" cy="1.5" rx="14" ry="2.8" fill="#2b2f44" opacity="0.6" />
-          <image href="art/girl.webp" x="-18.7" y="-46" width="37.4" height="46" preserveAspectRatio="xMidYMax meet" />
+          <image href="art/girl.webp" x="-21" y="-42" width="42" height="42" preserveAspectRatio="xMidYMax meet" />
         </g>
-        {/* 門（往裡面開） */}
-        <g ref={doorRef}>
-          <rect x="-15" y="-52" width="30" height="52" rx="1" fill="#5b4a66" />
-          <path d="M-15 -36h30M-15 -18h30" stroke="#463a52" strokeWidth="1.4" />
-          <circle cx="9" cy="-24" r="1.9" fill={GOLD} />
+        {/* 布條 */}
+        <g transform="translate(0 -96)">
+          <path d="M-62 -8 Q0 2 62 -8 L62 14 Q0 24 -62 14Z" fill={C.red} stroke={C.redDark} strokeWidth="1.6" />
+          <text x="0" y="12" textAnchor="middle" fontSize="19" fontFamily="'LXGW WenKai TC', serif" fill={C.cream} data-smooth>2027</text>
         </g>
-        {/* 門邊的鞭炮 */}
-        <g transform="translate(-44 -52)">
-          <path d="M0 0 V34" stroke={C.redDark} strokeWidth="1.6" />
-          {[0, 1, 2, 3, 4].map((i) => (
-            <rect key={i} x={i % 2 ? 1 : -7} y={2 + i * 7} width="6" height="9" rx="1.5" fill={C.red} stroke={C.redDark} strokeWidth="0.8" />
-          ))}
-        </g>
-        {/* 氣球 */}
-        {[[46, -62, C.red], [56, -78, GOLD], [38, -86, '#9fd0e8']].map(([x, y, col], i) => (
+        {/* 欄杆上的氣球 */}
+        {[[-96, -34, C.red], [-84, -52, GOLD], [92, -38, '#9fd0e8'], [104, -56, '#f2a0b0']].map(([x, y, col], i) => (
           <g key={i} className="ny-float" style={{ animationDelay: `${i * 0.7}s` }}>
-            <path d={`M${x} ${y + 9} Q${x + 3} ${y + 22} ${x - 2} ${y + 34}`} stroke={C.cream} strokeWidth="0.8" fill="none" />
-            <ellipse cx={x} cy={y} rx="7.5" ry="9" fill={col} />
-            <ellipse cx={x - 2.4} cy={y - 3} rx="2" ry="2.8" fill="#ffffff" opacity="0.45" />
+            <path d={`M${x} ${y + 10} Q${x + 4} ${y + 24} ${x - 2} ${y + 38}`} stroke={C.cream} strokeWidth="0.9" fill="none" />
+            <ellipse cx={x} cy={y} rx="8.5" ry="10.5" fill={col} />
+            <ellipse cx={x - 2.8} cy={y - 3.5} rx="2.4" ry="3.2" fill="#ffffff" opacity="0.45" />
+          </g>
+        ))}
+        {/* 掛在燈串上的鞭炮 */}
+        {[-40, 44].map((x, k) => (
+          <g key={k} transform={`translate(${x} -104)`}>
+            <path d="M0 0 V30" stroke={C.redDark} strokeWidth="1.6" />
+            {[0, 1, 2, 3].map((i) => (
+              <rect key={i} x={i % 2 ? 1 : -7} y={2 + i * 7} width="6" height="9" rx="1.5" fill={C.red} stroke={C.redDark} strokeWidth="0.8" />
+            ))}
           </g>
         ))}
       </g>

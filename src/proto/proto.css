@@ -374,3 +374,7 @@ body { font-family: 'Huninn', system-ui, sans-serif; color: #fff8ec; -webkit-tap
 .ny-float { transform-box: fill-box; transform-origin: center bottom; animation: ny-float 3.6s ease-in-out infinite alternate; }
 @keyframes ny-float { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-7px) rotate(3deg); } }
 .rm-visit { align-self: center; padding: 10px 14px; color: rgba(244, 236, 220, 0.8); font: 14px 'LXGW WenKai TC', serif; text-shadow: 0 1px 4px #000; }
+/* 3D 小人：固定在門口那個位置 */
+.pb-chibi { pointer-events: none; }
+.ch3d { position: absolute; left: 50%; bottom: 20%; width: 27.5%; transform: translateX(-50%); }
+.ch3d canvas { width: 100%; height: auto; display: block; }

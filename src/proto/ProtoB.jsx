@@ -145,11 +145,16 @@ function Cabin({ doorRef, personRef }) {
           <path d="M-15 -36h30M-15 -18h30" stroke="#22382c" strokeWidth="1.4" />
           <circle cx="9" cy="-24" r="1.9" fill={C.mustard} />
         </g>
-        {/* 人：直接用畫好的角色圖（public/art/girl.webp）。一開始站在門裡，之後走到門前的雪地上。
-            她的手是收在毛領裡的，所以「打招呼」那一拍改成蹦蹦跳＋左右晃，不在原圖上另外畫手臂。 */}
+        {/* 門（深綠）：往屋內打開，所以打開後只剩左邊一條 */}
+        <g ref={doorRef}>
+          <rect x="-15" y="-52" width="30" height="52" rx="1" fill={C.pine} />
+          <path d="M-15 -36h30M-15 -18h30" stroke="#22382c" strokeWidth="1.4" />
+          <circle cx="9" cy="-24" r="1.9" fill={C.mustard} />
+        </g>
+        {/* 小人：用畫好的角色圖（public/art/girl.webp），走出來之後蹦蹦跳打招呼 */}
         <g ref={personRef} opacity="0">
           <ellipse cx="0" cy="1.5" rx="14" ry="2.8" fill={C.snowShade} opacity="0.75" />
-          <image href="art/girl.webp" x="-18.7" y="-46" width="37.4" height="46" preserveAspectRatio="xMidYMax meet" />
+          <image href="art/girl.webp" x="-21" y="-42" width="42" height="42" preserveAspectRatio="xMidYMax meet" />
         </g>
         {/* 窗：暖光＋窗格＋窗台上的雪 */}
         {[-48, 48].map((x) => (
@@ -194,65 +199,44 @@ function Cabin({ doorRef, personRef }) {
   )
 }
 
-function Mailbox({ lidRef, lidFaceRef, letterRef, lockRef, shackleRef, season = 'xmas' }) {
-  const ny = season === 'ny'
-  // 正面看的信箱：拱形箱身，中間是投信口（蓋子以底邊為軸往前翻下來），信從投信口朝鏡頭飛出來
-  const arch = (w, top, bottom = -68) => `M${-w} ${bottom} L${-w} ${top + w * 0.75} Q${-w} ${top} 0 ${top} Q${w} ${top} ${w} ${top + w * 0.75} L${w} ${bottom}Z`
+// 她手上那個小盒子：木盒＋一個轉盤密碼鎖。打開時轉盤轉一圈、蓋子掀開、信飛出來。
+// 她旁邊那個小木盒，上面是一個轉盤密碼鎖。打開時轉盤轉一圈、蓋子掀開、信飛出來。
+function LockBox({ boxRef, lidRef, dialRef, letterRef, season = 'xmas' }) {
+  const wood = season === 'ny' ? '#9a5a42' : '#a9693f'
+  const woodDark = season === 'ny' ? '#5e2f26' : '#6f4124'
   return (
-    <>
-      {ny ? (
-        <>
-          <path d="M-3000 782 H3400 V1100 H-3000Z" fill="#4a4f66" />
-          <path d="M-3000 782 H3400" stroke="#8d93ad" strokeWidth="3" />
-          <path d="M-3000 872 H3400 M-3000 976 H3400" stroke="#383c50" strokeWidth="2.6" />
-        </>
-      ) : (
-        <>
-          <path d="M-3000 790 L-200 790 Q150 700 620 760 L3400 760 L3400 1100 L-3000 1100Z" fill={C.cream} />
-          <path d="M180 770 Q300 740 440 760" stroke={C.snowShade} strokeWidth="4" fill="none" strokeLinecap="round" />
-        </>
-      )}
-      <g transform="translate(318 735)">
-        {/* 木柱＋底下的雪堆 */}
-        <rect x="-5" y="-70" width="10" height="74" fill={C.woodDark} />
-        <path d="M-5 -60h10M-5 -40h10M-5 -20h10" stroke={C.wood} strokeWidth="1" />
-        {!ny && <path d="M-18 3 Q-10 -6 0 -3 Q10 -7 18 3 Q0 8 -18 3Z" fill={C.cream} />}
-        {/* 旗子（右側，立起來＝有信） */}
-        <rect x="31" y="-104" width="3.4" height="30" rx="1" fill={C.woodDark} />
-        <path d="M34 -104 L48 -100 L34 -95Z" fill={C.mustard} />
-        {/* 箱身 */}
-        <path d={arch(31, -122)} fill={ny ? C.redDark : C.red} stroke={ny ? "#5e1a1e" : C.redDark} strokeWidth="1.6" />
-        <path d={arch(27, -117, -72)} fill="none" stroke={C.mustard} strokeWidth="1" strokeDasharray="2.5 2.5" opacity="0.9" />
-        <rect x="-32" y="-72" width="64" height="5" rx="1.5" fill={C.redDark} />
-        {[[-25, -80], [25, -80], [-24, -103], [24, -103]].map(([x, y], i) => (
-          <path key={i} transform={`translate(${x} ${y}) scale(0.55)`} d="M0 -6l1.8 3.8 4.2 0.6-3 3 0.7 4.2-3.7-2-3.7 2 0.7-4.2-3-3 4.2-0.6z" fill={C.mustard} />
+    // 外層只負責定位，內層才給 GSAP 動（不然 GSAP 動 y 會把這個 translate 蓋掉）
+    <g transform="translate(200 568) scale(0.72)">
+     <g ref={boxRef} opacity="0">
+      {/* 盒身 */}
+      <rect x="-18" y="-5" width="36" height="22" rx="3" fill={wood} stroke={woodDark} strokeWidth="1.6" />
+      <rect x="-18" y="-5" width="36" height="5" rx="2" fill="#c08350" />
+      <path d="M-18 7 H18" stroke={woodDark} strokeWidth="1" opacity="0.5" />
+      {/* 蓋子（以左後緣為軸掀開） */}
+      <g ref={lidRef}>
+        <rect x="-19.5" y="-13" width="39" height="9" rx="3" fill={wood} stroke={woodDark} strokeWidth="1.6" />
+        <path d="M-19.5 -9 H19.5" stroke={C.mustard} strokeWidth="1.4" opacity="0.85" />
+      </g>
+      {/* 轉盤密碼鎖 */}
+      <g transform="translate(0 6)">
+        <circle r="8.4" fill={C.mustard} stroke="#a8761f" strokeWidth="1.6" />
+        <circle r="6" fill="#f7e4b4" />
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+          <path key={i} d="M0 -8 V-6.6" stroke="#a8761f" strokeWidth="1" transform={`rotate(${i * 45})`} />
         ))}
-        {/* 投信口（裡面暗暗的） */}
-        <path d={arch(18, -108, -76)} fill="#3a1f2a" />
-        {/* 前蓋 */}
-        <g ref={lidRef}>
-          <path ref={lidFaceRef} d={arch(18.5, -109, -76)} fill={C.redDark} />
-          <path d="M-8 -96 h16" stroke={C.mustard} strokeWidth="2" strokeLinecap="round" />
-        </g>
-        {/* 掛鎖：輸入正確密碼才會打開 */}
-        <g ref={lockRef} data-rough="0.4">
-          <path ref={shackleRef} d="M-4.5 -84 V-89 A4.5 4.5 0 0 1 4.5 -89 V-84" fill="none" stroke="#9a8a6a" strokeWidth="2.2" />
-          <rect x="-7" y="-85" width="14" height="11" rx="2" fill={C.mustard} stroke="#b07f22" strokeWidth="1" />
-          <circle cx="0" cy="-80.5" r="1.6" fill={C.ink} />
-          <path d="M0 -80 V-77" stroke={C.ink} strokeWidth="1.2" />
-        </g>
-        {/* 雪帽 */}
-        {!ny && <path d="M-29 -110 Q-24 -128 0 -128.5 Q24 -128 29 -110 Q24 -108 19 -112.5 Q12 -107 5 -112.5 Q-3 -107 -10 -112.5 Q-18 -107 -23 -112.5 Q-26 -109 -29 -110Z" fill={C.cream} />}
-        {/* 信：從投信口飛出來 */}
-        <g ref={letterRef} opacity="0">
-          <rect x="-22" y="-103" width="44" height="29" rx="2" fill="url(#plaid-green)" />
-          <rect x="-18.5" y="-99.5" width="37" height="22" rx="1" fill={C.cream} />
-          <path d="M-18.5 -99.5 L0 -86 L18.5 -99.5" fill="none" stroke={C.creamShade} strokeWidth="1.2" />
-          <circle cx="0" cy="-86.5" r="4.4" fill={C.red} />
-          <circle cx="0" cy="-86.5" r="2.4" fill="none" stroke={C.redDark} strokeWidth="0.8" />
+        <g ref={dialRef}>
+          <path d="M0 -5.6 V-1.8" stroke="#7a5a1c" strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="0" cy="0" r="1.5" fill="#7a5a1c" />
         </g>
       </g>
-    </>
+      {/* 信：一開始收在盒子裡 */}
+      <g ref={letterRef} opacity="0">
+        <rect x="-14" y="-10" width="28" height="19" rx="1.8" fill={C.cream} stroke={C.creamShade} strokeWidth="1" />
+        <path d="M-14 -10 L0 1 L14 -10" fill="none" stroke={C.creamShade} strokeWidth="1" />
+        <circle cx="0" cy="0.4" r="2.8" fill={C.red} />
+      </g>
+     </g>
+    </g>
   )
 }
 
@@ -300,18 +284,20 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
   const [phase, setPhase] = useState('intro')
   const [letter, setLetter] = useState(null)
   // 季節要在輸入密碼之前就知道（那時還解不開信），所以先看網址的 ?s=ny；解開信之後以信裡的為準
+  // 開場要在輸入密碼之前就決定，所以認網址的 ?s=ny，而且中途不換（不然解開信的瞬間會整個換景）
   const urlSeason = new URLSearchParams(location.search).get('s') === 'ny' ? 'ny' : 'xmas'
-  const season = letter ? (letter.season === 'ny' ? 'ny' : 'xmas') : urlSeason
+  const season = urlSeason
+  // 房間以信裡寫的為準；信沒寫就跟著開場
+  const roomSeason = letter?.season === 'ny' ? 'ny' : letter ? 'xmas' : urlSeason
   const [letterId, setLetterId] = useState('')
   const layers = useRef([])
   const fadeRef = useRef()
   const doorRef = useRef()
   const personRef = useRef()
+  const boxRef = useRef()
   const lidRef = useRef()
-  const lidFaceRef = useRef()
+  const dialRef = useRef()
   const letterRef = useRef()
-  const lockRef = useRef()
-  const shackleRef = useRef()
   const tlRef = useRef()
   const applyRef = useRef()
 
@@ -333,41 +319,36 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
     applyRef.current = apply
     const to = (shot, vars) => ({ ...shot, onUpdate: apply, ...vars })
     // 轉軸：以各自的外框計算（0% = 左/上，100% = 右/下）
-    gsap.set(doorRef.current, { transformOrigin: '0% 50%' })
-    gsap.set(lidRef.current, { transformOrigin: '50% 100%' })
+    if (doorRef.current) gsap.set(doorRef.current, { transformOrigin: '0% 50%' })
     gsap.set(personRef.current, { transformOrigin: '50% 100%' })
     gsap.set(letterRef.current, { transformOrigin: '50% 50%' })
-    gsap.set(lockRef.current, { transformOrigin: '50% 0%' })
 
     const tl = gsap.timeline({ delay: 0.4, onComplete: () => setPhase('unbox') })
     tlRef.current = tl
     tl.to(cam, to(SHOTS.cabin, { duration: 5, ease: 'power2.inOut' }))
       .to(cam, to(SHOTS.door, { duration: 1.8, ease: 'power1.inOut' }))
-      // 門往屋內打開
-      .to(doorRef.current, { scaleX: 0.16, duration: 0.9, ease: 'power2.out' }, '-=0.5')
+      // 聖誕版：門往屋內打開。跨年版是空的天台，沒有門，小人直接從旁邊走進來
+      .to(doorRef.current || {}, { scaleX: 0.16, duration: urlSeason === 'ny' ? 0.01 : 0.9, ease: 'power2.out' }, '-=0.5')
       .to(personRef.current, { opacity: 1, duration: 0.3 }, '<0.2')
-      // 從門裡走到門前雪地（越近越大）
+      // 從門裡走到前面（越近越大）
       .fromTo(personRef.current, { scale: 0.9, y: -1 }, { scale: 1.3, y: 14, duration: 1.5, ease: 'power1.inOut' }, '<')
       // 打招呼：蹦蹦跳三下，同時左右晃一下
       .to(personRef.current, { y: '-=7', duration: 0.26, yoyo: true, repeat: 5, ease: 'sine.out' })
       .to(personRef.current, { rotation: -5, duration: 0.42, yoyo: true, repeat: 3, ease: 'sine.inOut' }, '<')
-      .to(cam, to(SHOTS.cabin, { duration: 1.6, ease: 'power1.inOut' }), '<')
-      .to(cam, to(shotFor({ zoom: 2.4, d: 1.25, px: 318, py: 640, screenY: 0.33 }), { duration: 2.4, ease: 'power2.inOut' }), '+=0.2')
-      // 停在信箱，等密碼
+      // 拿出那個小盒子
+      .to(boxRef.current, { opacity: 1, duration: 0.3 })
+      .fromTo(boxRef.current, { y: 14, scale: 0.6 }, { y: 0, scale: 1, duration: 0.7, ease: 'back.out(1.5)' }, '<')
+      .to(cam, to(shotFor({ zoom: 3.1, d: 1.1, px: 200, py: 580, screenY: 0.4 }), { duration: 1.8, ease: 'power2.inOut' }), '-=0.5')
+      // 停在盒子前面，等朋友輸入密碼
       .addLabel('lock')
       .call(() => setPhase('lock'))
       .addPause()
-      // 掛鎖打開、掉下去
-      .to(shackleRef.current, { y: -4, duration: 0.25, ease: 'back.out(3)' })
-      .to(lockRef.current, { y: 40, rotation: 25, opacity: 0, duration: 0.6, ease: 'power2.in' }, '+=0.15')
-      // 信箱蓋往前翻下來（翻到一半換成內側的顏色）
-      .to(lidRef.current, { scaleY: 0, duration: 0.3, ease: 'power1.in' }, '-=0.2')
-      .set(lidFaceRef.current, { attr: { fill: C.red } })
-      .to(lidRef.current, { scaleY: -0.45, duration: 0.4, ease: 'back.out(2)' })
-      // 信從投信口飛出來
-      .set(letterRef.current, { opacity: 1, scale: 0.3 })
-      .to(letterRef.current, { scale: 1, y: -58, rotation: -5, duration: 1.5, ease: 'power2.out' })
-      .to(cam, to(shotFor({ zoom: 3.2, d: 1.25, px: 318, py: 588, screenY: 0.45 }), { duration: 1.8, ease: 'power2.inOut' }), '<0.2')
+      // 轉盤轉開、蓋子掀開、信飛出來
+      .to(dialRef.current, { rotation: 760, duration: 1.1, ease: 'power2.inOut', transformOrigin: '50% 50%' })
+      .to(lidRef.current, { rotation: -108, duration: 0.7, ease: 'back.out(1.4)', transformOrigin: '0% 100%' }, '-=0.15')
+      .set(letterRef.current, { opacity: 1 })
+      .to(letterRef.current, { y: -34, scale: 1.9, duration: 1.4, ease: 'power2.out' }, '-=0.2')
+      .to(cam, to(shotFor({ zoom: 3.5, d: 1.1, px: 200, py: 560, screenY: 0.44 }), { duration: 1.5, ease: 'power2.inOut' }), '<0.2')
       .to(fadeRef.current, { opacity: 1, duration: 0.8, ease: 'power1.in' }, '-=0.4')
     return () => tl.kill()
   }, [])
@@ -410,12 +391,13 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
             <Layer depth={0.55} layerRef={L(2)} tile>{season === 'ny' ? <NYNear /> : <Forest />}</Layer>
             <Layer depth={1} layerRef={L(3)}>
               {season === 'ny'
-                ? <Rooftop doorRef={doorRef} personRef={personRef} />
+                ? <Rooftop personRef={personRef} />
                 : <Cabin doorRef={doorRef} personRef={personRef} />}
             </Layer>
             {season === 'xmas' && <SnowLayer n={40} size={4.5} speed={9} seed={11} />}
-            <Layer depth={1.25} layerRef={L(4)}>
-              <Mailbox season={season} lidRef={lidRef} lidFaceRef={lidFaceRef} letterRef={letterRef} lockRef={lockRef} shackleRef={shackleRef} />
+            {/* 她手上那個密碼鎖盒子：比房子再近一點，鏡頭推近時才看得清楚 */}
+            <Layer depth={1.1} layerRef={L(4)}>
+              <LockBox boxRef={boxRef} lidRef={lidRef} dialRef={dialRef} letterRef={letterRef} season={season} />
             </Layer>
             {season === 'xmas' && <SnowLayer n={14} size={14} speed={6} seed={23} blur={0.6} flake />}
           </div>
@@ -425,7 +407,7 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
           <div ref={fadeRef} className="proto-fade" />
         </>
       ) : (
-        <Unbox letter={letter} letterId={letterId} season={season} onReplay={onReplay} />
+        <Unbox letter={letter} letterId={letterId} season={roomSeason} onReplay={onReplay} />
       )}
     </div>
   )

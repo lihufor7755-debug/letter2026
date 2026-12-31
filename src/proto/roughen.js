@@ -92,10 +92,13 @@ export function roughen(root, { amp = 1.5 } = {}) {
     if (el.tagName === 'path') {
       el.setAttribute('d', nd)
     } else {
+      // 不能用 replaceWith：那個元素是 React 放的，換掉之後 React 收不回去會報錯。
+      // 改成把原件藏起來，旁邊插一個畫抖過的 path。
       const path = document.createElementNS(NS, 'path')
       for (const { name, value } of el.attributes) if (!GEOMETRY.includes(name)) path.setAttribute(name, value)
       path.setAttribute('d', nd)
-      el.replaceWith(path)
+      el.parentNode.insertBefore(path, el)
+      el.setAttribute('visibility', 'hidden')
     }
   }
 }
