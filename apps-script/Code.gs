@@ -13,8 +13,12 @@
  *
  * 大廳（只有你看得到）：網站網址後面加 /lobby.html，輸入管理金鑰，就能看所有悄悄話、回禮和領取狀態。
  *
- * 第一次（或更新程式後）請依序執行：setup → makeAdminKey，然後重新部署。makeAdminKey 會在「執行記錄」印出管理金鑰，
+ * 第一次使用：依序執行 setup → makeAdminKey → setWallCode，然後部署。makeAdminKey 會在「執行記錄」印出管理金鑰，
  * 複製到編輯器的「試算表同步設定」。
+ *
+ * ⚠ 之後更新程式碼時，只要「貼上新程式碼 → 儲存 → 重新部署」就好。
+ *   不要再執行 setup（它會重建公式欄），也絕對不要再執行 makeAdminKey
+ *   （會換一把新金鑰，編輯器那邊就同步不上去了）。
  *
  * 回禮的圖片會存進你的 Google 雲端硬碟「年末信回禮」資料夾（設成知道連結的人可檢視），所以第一次要授權雲端硬碟。
  */
@@ -50,7 +54,10 @@ function setup() {
   log.getRange('A:A').setNumberFormat('yyyy-mm-dd hh:mm:ss');
 
   var list = ss.getSheetByName(LIST) || ss.insertSheet(LIST, 0);
-  list.getRange('C1:L').clearContent(); // 重新建立公式欄（A、B 欄的信件 ID 和名字保留）
+  // 重新建立公式欄。A、B 欄（信件 ID、名字）和 J 欄（性質）要保留，
+  // 不然每跑一次 setup，你標好的「網友」就會整欄被清掉，回禮的鎖也會跟著失效。
+  list.getRange('C1:I').clearContent();
+  list.getRange('K1:L').clearContent();
   list.getRange('A1:H1').setValues([['信件 ID', '名字', '已開信', '看完卡片', '拆了禮物', '回禮數', '悄悄話數', '狀態']]).setFontWeight('bold');
   list.getRange('J1').setValue('性質').setFontWeight('bold'); // real＝現實朋友，online＝網友（回禮會上鎖）
   list.setFrozenRows(1);
