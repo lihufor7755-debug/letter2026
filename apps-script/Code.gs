@@ -25,8 +25,19 @@ var WALL = '回禮';
 var WHISPER = '悄悄話';
 var FOLDER = '年末信回禮';
 var PASS = '密碼';
-// 網友的回禮要輸入這組碼才看得到內容和照片。想改就改這裡（改完要重新部署）
-var WALL_CODE = '7755';
+// 網友的回禮要輸入這組碼才看得到內容和照片。
+// 這組碼「不寫在程式碼裡」，因為這個檔案在公開的 GitHub repo 上，寫在這裡等於公告。
+// 改成存在 Apps Script 自己的「指令碼屬性」，執行一次 setWallCode() 就會設定好。
+function wallCode() {
+  return PropertiesService.getScriptProperties().getProperty('WALL_CODE') || '';
+}
+
+/** 設定回禮區的解鎖碼。把下面的 '0000' 換成你要的四位數，執行一次，然後把它改回 '0000' 再存檔。 */
+function setWallCode() {
+  var code = '0000'; // ← 改成你要的碼，執行完記得改回來
+  PropertiesService.getScriptProperties().setProperty('WALL_CODE', code);
+  Logger.log('解鎖碼已設定為：' + code + '（這行只會出現在你自己的執行記錄裡）');
+}
 var EVENTS = ['opened', 'received', 'finished', 'gift', 'wall', 'whisper', 'move'];
 
 /** 第一次使用時手動執行一次：建立兩個分頁、標題列和自動計算的公式 */
@@ -302,7 +313,8 @@ function doGet(e) {
     return ContentService.createTextOutput(JSON.stringify(lobbyData(String(e.parameter.key || '')))).setMimeType(ContentService.MimeType.JSON);
   }
   if (e && e.parameter && e.parameter.action === 'wall') {
-    var unlocked = String(e.parameter.code || '') === WALL_CODE;
+    var wc = wallCode();
+    var unlocked = !!wc && String(e.parameter.code || '') === wc;
     var ss2 = SpreadsheetApp.getActiveSpreadsheet();
     var sh = ss2.getSheetByName(WALL);
     // 每次讀取都看名單上「現在」的設定，所以你之後把某人改成網友，他以前放的回禮也會跟著鎖起來
