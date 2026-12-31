@@ -43,6 +43,13 @@ export function Defs() {
           <rect width="2" height="6" x="2" fill={C.olive} opacity="0.55" />
           <rect width="6" height="0.5" y="5" fill={C.red} />
         </pattern>
+        {/* 跨年的信封邊：深藍底配金線 */}
+        <pattern id="plaid-ny" width="6" height="6" patternUnits="userSpaceOnUse">
+          <rect width="6" height="6" fill={C.cream} />
+          <rect width="6" height="2" y="2" fill={C.night1} opacity="0.75" />
+          <rect width="2" height="6" x="2" fill={C.night1} opacity="0.55" />
+          <rect width="6" height="0.5" y="5" fill={C.mustard} />
+        </pattern>
       </defs>
     </svg>
   )

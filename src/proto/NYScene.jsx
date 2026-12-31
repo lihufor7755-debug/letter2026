@@ -17,7 +17,17 @@ const RAIL = '#8d93ad'
 function Burst({ x, y, color, delay, scale = 1 }) {
   const rays = Array.from({ length: 12 }, (_, i) => (i * Math.PI * 2) / 12)
   return (
-    <g className="fw" style={{ animationDelay: `${delay}s` }} transform={`translate(${x} ${y}) scale(${scale})`}>
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      {/* 先有一顆從下面衝上來，到定點才炸開 */}
+      <circle className="fw-rise" r="2.8" fill={color} style={{ animationDelay: `${delay}s` }} />
+      <BurstRays rays={rays} color={color} delay={delay} />
+    </g>
+  )
+}
+
+function BurstRays({ rays, color, delay }) {
+  return (
+    <g className="fw" style={{ animationDelay: `${delay + 0.9}s` }}>
       {rays.map((a, i) => (
         <circle key={i} cx={Math.cos(a) * 46} cy={Math.sin(a) * 46} r="3.4" fill={color} />
       ))}
@@ -58,11 +68,11 @@ export function NYSky() {
       </g>
       {/* 煙火 */}
       <g data-smooth>
-        <Burst x={96} y={150} color="#f6cf73" delay={0} scale={1.1} />
-        <Burst x={300} y={96} color="#e8786a" delay={1.1} scale={0.85} />
-        <Burst x={212} y={228} color="#9fd0e8" delay={2.2} scale={0.7} />
-        <Burst x={-80} y={200} color="#f2a0b0" delay={1.7} scale={0.9} />
-        <Burst x={470} y={170} color="#cfe0a0" delay={0.6} scale={0.95} />
+        <Burst x={96} y={150} color="#f6cf73" delay={0.4} scale={1.1} />
+        <Burst x={300} y={112} color="#e8786a" delay={3.1} scale={0.85} />
+        <Burst x={212} y={228} color="#9fd0e8" delay={5.4} scale={0.7} />
+        <Burst x={-80} y={200} color="#f2a0b0" delay={1.9} scale={0.9} />
+        <Burst x={470} y={170} color="#cfe0a0" delay={6.6} scale={0.95} />
       </g>
     </>
   )

@@ -373,7 +373,7 @@ export default function Unbox({ letter, letterId, season = 'xmas', onReplay }) {
               {/* 信封背面＋打開後朝上的封口 */}
               <rect x={ENV.x} y={ENV.y} width={ENV.w} height={ENV.h} rx="6" fill="#e3d3b4" />
               <g ref={flapBack}>
-                <path d={`M${ENV.x} ${ENV.y} L150 ${ENV.y - (FLAP_TIP - ENV.y)} L${ENV.x + ENV.w} ${ENV.y}Z`} fill="url(#plaid-green)" />
+                <path d={`M${ENV.x} ${ENV.y} L150 ${ENV.y - (FLAP_TIP - ENV.y)} L${ENV.x + ENV.w} ${ENV.y}Z`} fill={`url(#plaid-${season === 'ny' ? 'ny' : 'green'})`} />
                 <path d={`M${ENV.x + 12} ${ENV.y} L150 ${ENV.y - (FLAP_TIP - ENV.y) + 14} L${ENV.x + ENV.w - 12} ${ENV.y}Z`} fill="#eadcbf" />
               </g>
               {/* 摺好的信紙（空白，攤開才看得到內容）。整個信封範圍都可以按住往上拉 */}
@@ -386,13 +386,31 @@ export default function Unbox({ letter, letterId, season = 'xmas', onReplay }) {
               <path d={`M${ENV.x} ${ENV.y + 4} L150 ${ENV.y + 98} L${ENV.x + ENV.w} ${ENV.y + 4} L${ENV.x + ENV.w} ${ENV.y + ENV.h - 6} Q${ENV.x + ENV.w} ${ENV.y + ENV.h} ${ENV.x + ENV.w - 6} ${ENV.y + ENV.h} L${ENV.x + 6} ${ENV.y + ENV.h} Q${ENV.x} ${ENV.y + ENV.h} ${ENV.x} ${ENV.y + ENV.h - 6}Z`} fill={C.cream} />
               <path d={`M${ENV.x + 4} ${ENV.y + ENV.h - 4} L150 ${ENV.y + 92} L${ENV.x + ENV.w - 4} ${ENV.y + ENV.h - 4}`} fill="none" stroke={C.creamShade} strokeWidth="1.6" />
               {/* 格紋邊：只沿著口袋的左、下、右邊（不畫上緣，不然會橫過拉出來的信） */}
-              <path d={`M${ENV.x + 3} ${ENV.y + 8} V${ENV.y + ENV.h - 3} H${ENV.x + ENV.w - 3} V${ENV.y + 8}`} fill="none" stroke="url(#plaid-green)" strokeWidth="6" strokeLinejoin="round" />
-              {/* 郵票 */}
+              <path d={`M${ENV.x + 3} ${ENV.y + 8} V${ENV.y + ENV.h - 3} H${ENV.x + ENV.w - 3} V${ENV.y + 8}`} fill="none" stroke={`url(#plaid-${season === 'ny' ? 'ny' : 'green'})`} strokeWidth="6" strokeLinejoin="round" />
+              {/* 郵票：聖誕是聖誕樹，跨年是煙火 */}
               <g transform={`translate(${ENV.x + ENV.w - 52} ${ENV.y + ENV.h - 58})`}>
                 <rect width="36" height="44" fill={C.cream} stroke={C.red} strokeWidth="1.4" strokeDasharray="2 2" />
                 <rect x="4" y="4" width="28" height="36" fill={C.night1} />
-                <path d="M18 12 L9 30 H27Z" fill={C.olive} />
-                <path d="M18 10 l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.2-2.4 1.2.5-2.6-1.9-1.8 2.6-.4z" fill={C.mustard} />
+                {season === 'ny' ? (
+                  <>
+                    {/* 一朵煙火 */}
+                    {Array.from({ length: 8 }, (_, i) => {
+                      const a = (i * Math.PI * 2) / 8
+                      return <circle key={i} cx={18 + Math.cos(a) * 8.5} cy={17 + Math.sin(a) * 8.5} r="1.5" fill={C.mustard} />
+                    })}
+                    {Array.from({ length: 8 }, (_, i) => {
+                      const a = (i * Math.PI * 2) / 8 + 0.39
+                      return <circle key={'b' + i} cx={18 + Math.cos(a) * 5} cy={17 + Math.sin(a) * 5} r="1.1" fill={C.red} />
+                    })}
+                    <circle cx="18" cy="17" r="2" fill="#fff8e6" />
+                    <text x="18" y="35" textAnchor="middle" fontSize="8.5" fontFamily="'LXGW WenKai TC', serif" fill={C.cream} data-smooth>2027</text>
+                  </>
+                ) : (
+                  <>
+                    <path d="M18 12 L9 30 H27Z" fill={C.olive} />
+                    <path d="M18 10 l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.2-2.4 1.2.5-2.6-1.9-1.8 2.6-.4z" fill={C.mustard} />
+                  </>
+                )}
               </g>
               {/* 封口（蓋著的時候） */}
               <path ref={flapFront} d={`M${ENV.x} ${ENV.y} L150 ${FLAP_TIP} L${ENV.x + ENV.w} ${ENV.y} Q${ENV.x + ENV.w} ${ENV.y - 2} ${ENV.x + ENV.w - 6} ${ENV.y - 2} L${ENV.x + 6} ${ENV.y - 2} Q${ENV.x} ${ENV.y - 2} ${ENV.x} ${ENV.y}Z`} fill="#efe3cb" stroke={C.creamShade} strokeWidth="1.4" />

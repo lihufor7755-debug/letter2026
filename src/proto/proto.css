@@ -363,13 +363,21 @@ body { font-family: 'Huninn', system-ui, sans-serif; color: #fff8ec; -webkit-tap
 }
 
 /* ── 跨年場景 ── */
-.fw { transform-box: fill-box; transform-origin: center; animation: fw 3.4s ease-out infinite; opacity: 0; }
+.fw { transform-box: fill-box; transform-origin: center; animation: fw 8s ease-out infinite; opacity: 0; }
 @keyframes fw {
-  0% { transform: scale(0.1); opacity: 0; }
-  10% { opacity: 1; }
-  55% { transform: scale(1.25); opacity: 0.9; }
-  85% { transform: scale(1.55); opacity: 0; }
+  0%, 10% { transform: scale(0.1); opacity: 0; }
+  12% { opacity: 1; }
+  26% { transform: scale(1.25); opacity: 0.9; }
+  40% { transform: scale(1.55); opacity: 0; }
   100% { transform: scale(1.55); opacity: 0; }
+}
+/* 從下面衝上來的那一顆 */
+.fw-rise { transform-box: fill-box; transform-origin: center; animation: fw-rise 8s ease-out infinite; opacity: 0; }
+@keyframes fw-rise {
+  0% { transform: translateY(300px) scale(0.5); opacity: 0; }
+  1% { opacity: 0.9; }
+  10% { transform: translateY(0) scale(1); opacity: 1; }
+  11%, 100% { opacity: 0; }
 }
 .ny-float { transform-box: fill-box; transform-origin: center bottom; animation: ny-float 3.6s ease-in-out infinite alternate; }
 @keyframes ny-float { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-7px) rotate(3deg); } }
