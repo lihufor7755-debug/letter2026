@@ -114,7 +114,7 @@ export function NYNear() {
 }
 
 /** 天台：樓梯間的門（和聖誕版同座標）、欄杆、燈串、氣球 */
-export function Rooftop({ personRef }) {
+export function Rooftop() {
   return (
     <>
       {/* 天台地面 */}
@@ -133,11 +133,6 @@ export function Rooftop({ personRef }) {
 
       {/* 沒有小屋：2027 布條和氣球直接掛在燈串上 */}
       <g transform="translate(200 620)">
-        {/* 小人：和聖誕版同一張圖、同一個位置 */}
-        <g ref={personRef} opacity="0">
-          <ellipse cx="0" cy="1.5" rx="14" ry="2.8" fill="#2b2f44" opacity="0.6" />
-          <image href="art/girl.webp" x="-21" y="-42" width="42" height="42" preserveAspectRatio="xMidYMax meet" />
-        </g>
         {/* 布條 */}
         <g transform="translate(0 -96)">
           <path d="M-62 -8 Q0 2 62 -8 L62 14 Q0 24 -62 14Z" fill={C.red} stroke={C.redDark} strokeWidth="1.6" />

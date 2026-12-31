@@ -11,6 +11,7 @@ import { C, Defs, Flake, SnowLayer, rng } from './paint.jsx'
 import Unbox from './Unbox.jsx'
 import { roughen } from './roughen.js'
 import { NYFar, NYNear, NYSky, Rooftop } from './NYScene.jsx'
+import GiftFirework from './GiftFirework.jsx'
 import LockTag from './LockTag.jsx'
 import { track } from '../lib/track.js'
 import { PASSWORD_PATTERN, decryptJson, deriveFromPassword } from '../lib/letterCrypto.js'
@@ -206,7 +207,7 @@ function LockBox({ boxRef, lidRef, dialRef, letterRef, season = 'xmas' }) {
   const woodDark = season === 'ny' ? '#5e2f26' : '#6f4124'
   return (
     // 外層只負責定位，內層才給 GSAP 動（不然 GSAP 動 y 會把這個 translate 蓋掉）
-    <g transform="translate(200 568) scale(0.72)">
+    <g transform={season === 'ny' ? 'translate(200 430) scale(1.15)' : 'translate(200 568) scale(0.72)'}>
      <g ref={boxRef} opacity="0">
       {/* 盒身 */}
       <rect x="-18" y="-5" width="36" height="22" rx="3" fill={wood} stroke={woodDark} strokeWidth="1.6" />
@@ -294,6 +295,7 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
   const fadeRef = useRef()
   const doorRef = useRef()
   const personRef = useRef()
+  const fwRef = useRef(null)
   const boxRef = useRef()
   const lidRef = useRef()
   const dialRef = useRef()
@@ -325,25 +327,47 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
 
     const tl = gsap.timeline({ delay: 0.4, onComplete: () => setPhase('unbox') })
     tlRef.current = tl
+
+    if (urlSeason === 'ny') {
+      // 跨年版：沒有小人，放煙火。最後一朵炸開後聚成禮物盒的形狀，真的盒子再接上去
+      tl.to(cam, to({ zoom: 1.45, x: 200, y: 500 }, { duration: 4.2, ease: 'power2.inOut' }))
+        .call(() => fwRef.current?.play())
+        .to({}, { duration: 3.6 })
+        .to(cam, to(shotFor({ zoom: 2.3, d: 1, px: 200, py: 430, screenY: 0.36 }), { duration: 2.2, ease: 'power2.inOut' }), '-=2.2')
+        // 火花散掉、真的盒子出現
+        .call(() => fwRef.current?.fade())
+        .to(boxRef.current, { opacity: 1, duration: 0.5 }, '-=0.3')
+        .fromTo(boxRef.current, { scale: 0.7 }, { scale: 1, duration: 0.6, ease: 'back.out(1.4)' }, '<')
+        .to(cam, to(shotFor({ zoom: 3, d: 1.1, px: 200, py: 430, screenY: 0.36 }), { duration: 1.4, ease: 'power2.inOut' }), '-=0.4')
+        .addLabel('lock')
+        .call(() => setPhase('lock'))
+        .addPause()
+        .to(dialRef.current, { rotation: 760, duration: 1.1, ease: 'power2.inOut', transformOrigin: '50% 50%' })
+        .to(lidRef.current, { rotation: -108, duration: 0.7, ease: 'back.out(1.4)', transformOrigin: '0% 100%' }, '-=0.15')
+        .set(letterRef.current, { opacity: 1 })
+        .to(letterRef.current, { y: -34, scale: 1.9, duration: 1.4, ease: 'power2.out' }, '-=0.2')
+        .to(cam, to(shotFor({ zoom: 3.4, d: 1.1, px: 200, py: 408, screenY: 0.44 }), { duration: 1.5, ease: 'power2.inOut' }), '<0.2')
+        .to(fadeRef.current, { opacity: 1, duration: 0.8, ease: 'power1.in' }, '-=0.4')
+      return () => tl.kill()
+    }
+
     tl.to(cam, to(SHOTS.cabin, { duration: 5, ease: 'power2.inOut' }))
       .to(cam, to(SHOTS.door, { duration: 1.8, ease: 'power1.inOut' }))
-      // 聖誕版：門往屋內打開。跨年版是空的天台，沒有門，小人直接從旁邊走進來
-      .to(doorRef.current || {}, { scaleX: 0.16, duration: urlSeason === 'ny' ? 0.01 : 0.9, ease: 'power2.out' }, '-=0.5')
+      // 門往屋內打開
+      .to(doorRef.current || {}, { scaleX: 0.16, duration: 0.9, ease: 'power2.out' }, '-=0.5')
       .to(personRef.current, { opacity: 1, duration: 0.3 }, '<0.2')
       // 從門裡走到前面（越近越大）
       .fromTo(personRef.current, { scale: 0.9, y: -1 }, { scale: 1.3, y: 14, duration: 1.5, ease: 'power1.inOut' }, '<')
       // 打招呼：蹦蹦跳三下，同時左右晃一下
       .to(personRef.current, { y: '-=7', duration: 0.26, yoyo: true, repeat: 5, ease: 'sine.out' })
       .to(personRef.current, { rotation: -5, duration: 0.42, yoyo: true, repeat: 3, ease: 'sine.inOut' }, '<')
-      // 拿出那個小盒子
+      // 頭上頂出那個小盒子
       .to(boxRef.current, { opacity: 1, duration: 0.3 })
       .fromTo(boxRef.current, { y: 14, scale: 0.6 }, { y: 0, scale: 1, duration: 0.7, ease: 'back.out(1.5)' }, '<')
       .to(cam, to(shotFor({ zoom: 3.1, d: 1.1, px: 200, py: 580, screenY: 0.4 }), { duration: 1.8, ease: 'power2.inOut' }), '-=0.5')
-      // 停在盒子前面，等朋友輸入密碼
       .addLabel('lock')
       .call(() => setPhase('lock'))
       .addPause()
-      // 轉盤轉開、蓋子掀開、信飛出來
       .to(dialRef.current, { rotation: 760, duration: 1.1, ease: 'power2.inOut', transformOrigin: '50% 50%' })
       .to(lidRef.current, { rotation: -108, duration: 0.7, ease: 'back.out(1.4)', transformOrigin: '0% 100%' }, '-=0.15')
       .set(letterRef.current, { opacity: 1 })
@@ -391,7 +415,12 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
             <Layer depth={0.55} layerRef={L(2)} tile>{season === 'ny' ? <NYNear /> : <Forest />}</Layer>
             <Layer depth={1} layerRef={L(3)}>
               {season === 'ny'
-                ? <Rooftop personRef={personRef} />
+                ? (
+                  <>
+                    <Rooftop />
+                    <GiftFirework apiRef={fwRef} cx={200} cy={430} />
+                  </>
+                )
                 : <Cabin doorRef={doorRef} personRef={personRef} />}
             </Layer>
             {season === 'xmas' && <SnowLayer n={40} size={4.5} speed={9} seed={11} />}

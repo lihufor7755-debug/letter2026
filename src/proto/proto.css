@@ -378,3 +378,4 @@ body { font-family: 'Huninn', system-ui, sans-serif; color: #fff8ec; -webkit-tap
 .pb-chibi { pointer-events: none; }
 .ch3d { position: absolute; left: 50%; bottom: 20%; width: 27.5%; transform: translateX(-50%); }
 .ch3d canvas { width: 100%; height: auto; display: block; }
+.gf-spark { mix-blend-mode: screen; }
