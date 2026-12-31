@@ -209,6 +209,8 @@ function LockBox({ boxRef, lidRef, dialRef, letterRef, season = 'xmas' }) {
     // 外層只負責定位，內層才給 GSAP 動（不然 GSAP 動 y 會把這個 translate 蓋掉）
     <g transform={season === 'ny' ? 'translate(200 430) scale(1.15)' : 'translate(200 568) scale(0.72)'}>
      <g ref={boxRef} opacity="0">
+      {season !== 'ny' && (
+       <>
       {/* 盒身 */}
       <rect x="-18" y="-5" width="36" height="22" rx="3" fill={wood} stroke={woodDark} strokeWidth="1.6" />
       <rect x="-18" y="-5" width="36" height="5" rx="2" fill="#c08350" />
@@ -230,6 +232,8 @@ function LockBox({ boxRef, lidRef, dialRef, letterRef, season = 'xmas' }) {
           <circle cx="0" cy="0" r="1.5" fill="#7a5a1c" />
         </g>
       </g>
+       </>
+      )}
       {/* 信：一開始收在盒子裡 */}
       <g ref={letterRef} opacity="0">
         <rect x="-14" y="-10" width="28" height="19" rx="1.8" fill={C.cream} stroke={C.creamShade} strokeWidth="1" />
@@ -334,16 +338,16 @@ export default function ProtoB({ skipped, onReplay, onIntroEnd }) {
         .call(() => fwRef.current?.play())
         .to({}, { duration: 3.6 })
         .to(cam, to(shotFor({ zoom: 2.3, d: 1, px: 200, py: 430, screenY: 0.36 }), { duration: 2.2, ease: 'power2.inOut' }), '-=2.2')
-        // 火花散掉、真的盒子出現
-        .call(() => fwRef.current?.fade())
-        .to(boxRef.current, { opacity: 1, duration: 0.5 }, '-=0.3')
-        .fromTo(boxRef.current, { scale: 0.7 }, { scale: 1, duration: 0.6, ease: 'back.out(1.4)' }, '<')
-        .to(cam, to(shotFor({ zoom: 3, d: 1.1, px: 200, py: 430, screenY: 0.36 }), { duration: 1.4, ease: 'power2.inOut' }), '-=0.4')
+        // 禮物就維持成那團燈火，一直閃
+        .call(() => fwRef.current?.twinkle())
+        .to(boxRef.current, { opacity: 1, duration: 0.01 })
+        .to(cam, to(shotFor({ zoom: 3, d: 1, px: 200, py: 430, screenY: 0.36 }), { duration: 1.4, ease: 'power2.inOut' }))
         .addLabel('lock')
         .call(() => setPhase('lock'))
         .addPause()
-        .to(dialRef.current, { rotation: 760, duration: 1.1, ease: 'power2.inOut', transformOrigin: '50% 50%' })
-        .to(lidRef.current, { rotation: -108, duration: 0.7, ease: 'back.out(1.4)', transformOrigin: '0% 100%' }, '-=0.15')
+        // 密碼對了：燈火散開，信從中間飛出來
+        .call(() => fwRef.current?.burst())
+        .to({}, { duration: 0.5 })
         .set(letterRef.current, { opacity: 1 })
         .to(letterRef.current, { y: -34, scale: 1.9, duration: 1.4, ease: 'power2.out' }, '-=0.2')
         .to(cam, to(shotFor({ zoom: 3.4, d: 1.1, px: 200, py: 408, screenY: 0.44 }), { duration: 1.5, ease: 'power2.inOut' }), '<0.2')

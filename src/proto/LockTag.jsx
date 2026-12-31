@@ -32,7 +32,7 @@ export default function LockTag({ onUnlock }) {
   return (
     <form key={shake} className={'lt-tag' + (shake ? ' lt-shake' : '')} onSubmit={submit}>
       <span className="lt-hole" />
-      <p className="lt-title">這個盒子上了鎖</p>
+      <p className="lt-title">這份禮物上了鎖</p>
       <p className={'lt-msg' + (status === 'wrong' || status === 'error' ? ' lt-bad' : '')}>{msg}</p>
       <input
         value={pw}

@@ -4,15 +4,16 @@ import { useImperativeHandle, useLayoutEffect, useRef } from 'react'
 import gsap from 'gsap'
 
 const COLORS = ['#f6cf73', '#e8786a', '#f4ecdc', '#9fd0e8', '#f2a0b0', '#cfe0a0']
-const N = 96 // 火花數量
+const N = 208 // 火花數量（多一點，輪廓才細）
 
 // 禮物盒的輪廓（分成幾段：盒身、蓋子、緞帶、蝴蝶結）
 const GIFT_PATH = [
-  ['M-27 0 H27 V30 H-27 Z', 30], // 盒身
-  ['M-31 -9 H31 V0 H-31 Z', 18], // 蓋子
-  ['M-5 -9 V30 M5 -9 V30', 7], // 直的緞帶（兩條，各 7 點）
-  ['M-1 -9 Q-20 -30 -29 -18 Q-31 -9 -1 -9Z', 11], // 左邊的結
-  ['M1 -9 Q20 -30 29 -18 Q31 -9 1 -9Z', 11], // 右邊的結
+  ['M-28 0 H28 V32 H-28 Z', 62], // 盒身
+  ['M-33 -10 H33 V0 H-33 Z', 38], // 蓋子
+  ['M-5 -10 V32 M5 -10 V32', 15], // 直的緞帶（兩條）
+  ['M-30 11 H-6 M6 11 H30', 9], // 橫的緞帶（兩條）
+  ['M-1 -10 Q-21 -32 -31 -19 Q-33 -10 -1 -10Z', 22], // 左邊的結
+  ['M1 -10 Q21 -32 31 -19 Q33 -10 1 -10Z', 22], // 右邊的結
 ]
 
 // 沿著一條路徑平均取點
@@ -63,19 +64,47 @@ export default function GiftFirework({ apiRef, cx = 200, cy = 430 }) {
           tl.fromTo(
             el,
             { attr: { cx: 0, cy: 0, r: 0 }, opacity: 1 },
-            { attr: { cx: Math.cos(a) * r, cy: Math.sin(a) * r * 0.82, r: 2.6 }, duration: 0.55, ease: 'power3.out' },
-            i * 0.004,
+            { attr: { cx: Math.cos(a) * r, cy: Math.sin(a) * r * 0.82, r: 2.1 }, duration: 0.55, ease: 'power3.out' },
+            i * 0.0018,
           )
             // 稍微往下掉一點，像真的煙火
-            .to(el, { attr: { cy: Math.sin(a) * r * 0.82 + 16 }, duration: 0.5, ease: 'sine.in' }, 0.55 + i * 0.004)
+            .to(el, { attr: { cy: Math.sin(a) * r * 0.82 + 16 }, duration: 0.5, ease: 'sine.in' }, 0.55 + i * 0.0018)
             // 再聚成禮物盒
-            .to(el, { attr: { cx: t.x, cy: t.y, r: 3.4 }, duration: 1.1, ease: 'power2.inOut' }, 1.05 + i * 0.003)
+            .to(el, { attr: { cx: t.x, cy: t.y, r: 2.1 }, duration: 1.1, ease: 'power2.inOut' }, 1.05 + i * 0.0014)
         })
         return tl
       },
-      /** 火花散掉（真正的盒子會在這時候出現） */
-      fade() {
-        return gsap.to(groupRef.current, { opacity: 0, duration: 0.6, ease: 'power1.in' })
+      /** 聚好之後就一直閃，禮物維持成一團燈火 */
+      twinkle() {
+        const els = dots.current.filter(Boolean)
+        els.forEach((el, i) => {
+          const seed = ((i * 2654435761) % 1000) / 1000
+          gsap.to(el, {
+            opacity: 0.35 + seed * 0.3,
+            attr: { r: 1.5 + seed * 0.9 },
+            duration: 0.5 + seed * 0.9,
+            delay: seed * 1.2,
+            repeat: -1,
+            yoyo: true,
+            ease: 'sine.inOut',
+          })
+        })
+      },
+      /** 密碼對了：火花往外散開，中間讓信飛出來 */
+      burst() {
+        const els = dots.current.filter(Boolean)
+        gsap.killTweensOf(els)
+        const tl = gsap.timeline()
+        els.forEach((el, i) => {
+          const a = (i / els.length) * Math.PI * 2 + (i % 5)
+          const r = 90 + ((i * 53) % 70)
+          tl.to(
+            el,
+            { attr: { cx: Math.cos(a) * r, cy: Math.sin(a) * r * 0.9, r: 0.6 }, opacity: 0, duration: 1.1, ease: 'power2.out' },
+            i * 0.0012,
+          )
+        })
+        return tl
       },
     }),
     [],
